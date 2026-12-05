@@ -139,35 +139,104 @@ public final class LyricsService {
                 });
     }
 
-    /** null — ещё ждём более приоритетные источники. */
+    /**
+     * Короткий обрывок (например, две строки предпросмотра площадки) не должен побеждать
+     * полноценный текст из LRCLIB или другого источника.
+     */
+    static boolean isWeak(List<LyricLine> lines) {
+        int nonEmpty = 0;
+        int chars = 0;
+        for (LyricLine line : lines) {
+            String text = line.text() == null ? "" : line.text().trim();
+            if (text.isEmpty()) continue;
+            nonEmpty++;
+            chars += text.length();
+        }
+        return nonEmpty < 4 && chars < 120;
+    }
+
+    /** При выборе запасного короткого результата предпочитаем тот, в котором больше текста. */
+    private static int qualityScore(List<LyricLine> lines) {
+        int nonEmpty = 0;
+        int chars = 0;
+        for (LyricLine line : lines) {
+            String text = line.text() == null ? "" : line.text().trim();
+            if (text.isEmpty()) continue;
+            nonEmpty++;
+            chars += text.length();
+        }
+        return nonEmpty * 120 + chars;
+    }
+
+    /** null — ещё ждём более приоритетные или полноценные источники. */
     private static List<LyricLine> pick(List<CompletableFuture<List<LyricLine>>> synced,
                                         List<CompletableFuture<List<LyricLine>>> plain, boolean impatient) {
         boolean higherPending = false;
+        List<LyricLine> weakSynced = null;
+        int weakSyncedScore = -1;
+
         for (CompletableFuture<List<LyricLine>> f : synced) {
             if (!f.isDone()) { higherPending = true; continue; }
             List<LyricLine> l = f.getNow(List.of());
-            if (isSynced(l) && (!higherPending || impatient)) return l;
+            if (!isSynced(l)) continue;
+
+            if (!isWeak(l)) {
+                if (!higherPending || impatient) return l;
+            } else {
+                int score = qualityScore(l);
+                if (score > weakSyncedScore) {
+                    weakSynced = l;
+                    weakSyncedScore = score;
+                }
+            }
         }
         if (higherPending) return null;
+
+        // Слабый синхронизированный фрагмент не должен перекрыть полный обычный текст.
+        boolean plainPending = false;
+        List<LyricLine> weakPlain = null;
+        int weakPlainScore = -1;
         for (CompletableFuture<List<LyricLine>> f : plain) {
-            if (!f.isDone()) return null;
+            if (!f.isDone()) { plainPending = true; continue; }
             List<LyricLine> l = f.getNow(List.of());
-            if (!l.isEmpty()) return l;
+            if (l.isEmpty()) continue;
+            if (!isWeak(l)) return l;
+            int score = qualityScore(l);
+            if (score > weakPlainScore) {
+                weakPlain = l;
+                weakPlainScore = score;
+            }
         }
-        return List.of();
+        if (plainPending) return null;
+
+        return weakSyncedScore >= weakPlainScore && weakSynced != null ? weakSynced : weakPlain;
     }
 
     private static List<LyricLine> anything(List<CompletableFuture<List<LyricLine>>> synced,
                                             List<CompletableFuture<List<LyricLine>>> plain) {
+        List<LyricLine> weakSynced = null;
+        int weakSyncedScore = -1;
         for (CompletableFuture<List<LyricLine>> f : synced) {
             List<LyricLine> l = f.getNow(List.of());
-            if (isSynced(l)) return l;
+            if (!isSynced(l)) continue;
+            if (!isWeak(l)) return l;
+            int score = qualityScore(l);
+            if (score > weakSyncedScore) {
+                weakSynced = l;
+                weakSyncedScore = score;
+            }
         }
         for (CompletableFuture<List<LyricLine>> f : plain) {
             List<LyricLine> l = f.getNow(List.of());
-            if (!l.isEmpty()) return l;
+            if (l.isEmpty()) continue;
+            if (!isWeak(l)) return l;
+            int score = qualityScore(l);
+            if (score > weakSyncedScore) {
+                weakSynced = l;
+                weakSyncedScore = score;
+            }
         }
-        return List.of();
+        return weakSynced;
     }
 
     private static CompletableFuture<List<LyricLine>> guard(CompletableFuture<List<LyricLine>> f, long seconds) {
