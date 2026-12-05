@@ -209,6 +209,7 @@ public final class LyricsService {
         }
         if (plainPending) return null;
 
+        if (weakSynced == null && weakPlain == null) return List.of();
         return weakSyncedScore >= weakPlainScore && weakSynced != null ? weakSynced : weakPlain;
     }
 
@@ -236,7 +237,7 @@ public final class LyricsService {
                 weakSyncedScore = score;
             }
         }
-        return weakSynced;
+        return weakSynced != null ? weakSynced : List.of();
     }
 
     private static CompletableFuture<List<LyricLine>> guard(CompletableFuture<List<LyricLine>> f, long seconds) {
