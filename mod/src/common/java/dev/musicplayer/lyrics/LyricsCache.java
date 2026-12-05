@@ -72,7 +72,7 @@ final class LyricsCache {
                 }
                 lines.add(new LyricLine(time, l.get("s").getAsString(), words));
             }
-            return lines.isEmpty() ? null : lines;
+            return lines.isEmpty() || LyricsService.isWeak(lines) ? null : lines;
         } catch (IOException | RuntimeException e) {
             MusicPlayerMod.LOGGER.debug("Lyrics cache entry unreadable: {}", e.getMessage());
             return null;
@@ -80,7 +80,7 @@ final class LyricsCache {
     }
 
     static void put(Track t, List<LyricLine> lines) {
-        if (lines.isEmpty()) return;
+        if (lines.isEmpty() || LyricsService.isWeak(lines)) return;
         MISSING.remove(key(t));
         boolean synced = lines.get(0).timeMs() != LyricLine.UNSYNCED;
         JsonObject o = new JsonObject();
