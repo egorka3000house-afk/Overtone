@@ -200,7 +200,10 @@ public final class LyricsService {
             if (!f.isDone()) { plainPending = true; continue; }
             List<LyricLine> l = f.getNow(List.of());
             if (l.isEmpty()) continue;
-            if (!isWeak(l)) return l;
+            if (!isWeak(l)) {
+                if (!plainPending || impatient) return l;
+                continue;
+            }
             int score = qualityScore(l);
             if (score > weakPlainScore) {
                 weakPlain = l;
