@@ -27,6 +27,9 @@ public final class LyricsService {
     private static final long TOTAL_TIMEOUT_SECONDS = 32;
     /** Сколько ждём текст площадки (у него бывают тайминги слов), когда LRCLIB уже нашёл свой. */
     private static final long PREFER_WAIT_MS = 2000;
+    /** Минимальный размер, при котором текст считаем полноценным, а не обрывком предпросмотра. */
+    private static final int MIN_COMPLETE_LINES = 4;
+    private static final int MIN_COMPLETE_CHARS = 120;
 
     private static final ScheduledExecutorService TIMER = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "musicplayer-lyrics-timer");
@@ -152,7 +155,7 @@ public final class LyricsService {
             nonEmpty++;
             chars += text.length();
         }
-        return nonEmpty < 4 && chars < 120;
+        return nonEmpty < MIN_COMPLETE_LINES && chars < MIN_COMPLETE_CHARS;
     }
 
     /** При выборе запасного короткого результата предпочитаем тот, в котором больше текста. */
@@ -165,7 +168,7 @@ public final class LyricsService {
             nonEmpty++;
             chars += text.length();
         }
-        return nonEmpty * 120 + chars;
+        return nonEmpty * MIN_COMPLETE_CHARS + chars;
     }
 
     /** null — ещё ждём более приоритетные или полноценные источники. */
