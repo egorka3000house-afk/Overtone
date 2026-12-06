@@ -12,14 +12,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           justification: "Capture the signed-in YouTube Music tab and route its audio into Overtone."
         });
       }
-      const result = await chrome.runtime.sendMessage({ type: "overtone-start-capture", streamId });
+      const result = await chrome.runtime.sendMessage({ type: "overtone-offscreen-start", streamId });
       if (!result?.ok) throw new Error(result?.error || "Could not start tab audio capture.");
       return { ok: true };
     })().then(sendResponse).catch(error => sendResponse({ ok: false, error: error.message }));
     return true;
   }
   if (message?.type === "overtone-stop-capture") {
-    chrome.runtime.sendMessage({ type: "overtone-stop-capture" }).then(sendResponse).catch(() => sendResponse({ ok: true }));
+    chrome.runtime.sendMessage({ type: "overtone-offscreen-stop" }).then(sendResponse).catch(() => sendResponse({ ok: true }));
     return true;
   }
   if (!message || message.type !== "overtone-poll") return;
