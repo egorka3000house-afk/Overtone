@@ -669,6 +669,19 @@ public class PlayerScreen extends ModScreen {
     protected boolean onClick(double ex, double ey, int button, boolean doubleClick) {
         mouseX = (int) ex;
         mouseY = (int) ey;
+        if (button == 1 && built == Mode.LOGIN && ctl.platform == Platform.YOUTUBE_MUSIC) {
+            String pairing = ctl.youtubeMusicPairingCode;
+            if (pairing != null) {
+                int cx = px + pw / 2;
+                int codeWidth = Math.round(font.width(pairing) * 2.2f);
+                int left = cx - codeWidth / 2 - 5;
+                int right = cx + codeWidth / 2 + 5;
+                if (ex >= left && ex <= right && ey >= py + 72 && ey <= py + 101) {
+                    PlayerController.copyToClipboard(pairing);
+                    return true;
+                }
+            }
+        }
         snow.press(true);   // любая кнопка: в некоторых версиях левая приходит под другим номером
         if (built == Mode.MAIN && ctl.current != null) {
             if (hit(mouseX, mouseY, artistRect[0], artistRect[1], artistRect[2], artistRect[3])) { page = 0; queueMode = false; historyMode = false; statsMode = false; ctl.openArtistOf(ctl.current); return true; }
@@ -732,24 +745,6 @@ public class PlayerScreen extends ModScreen {
         if (draggingVolume) { setVolumeFromMouse(mouseX); return true; }
         if (draggingSeek) { seekFrac = clamp01((mouseX - rx) / rw); return true; }
         return super.onDrag(ex, ey, button, dragX, dragY);
-    }
-
-    @Override
-    protected boolean onClick(double mouseX, double mouseY, int button, boolean doubleClick) {
-        if (button == 1 && built == Mode.LOGIN && ctl.platform == Platform.YOUTUBE_MUSIC) {
-            String pairing = ctl.youtubeMusicPairingCode;
-            if (pairing != null) {
-                int cx = px + pw / 2;
-                int codeWidth = Math.round(font.width(pairing) * 2.2f);
-                int left = cx - codeWidth / 2 - 5;
-                int right = cx + codeWidth / 2 + 5;
-                if (mouseX >= left && mouseX <= right && mouseY >= py + 72 && mouseY <= py + 101) {
-                    PlayerController.copyToClipboard(pairing);
-                    return true;
-                }
-            }
-        }
-        return super.onClick(mouseX, mouseY, button, doubleClick);
     }
 
     @Override
