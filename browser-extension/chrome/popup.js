@@ -14,7 +14,7 @@ button.addEventListener("click", async () => {
   button.disabled = true;
   status.textContent = "Reading the YouTube Music session…";
   try {
-    const cookies = await chrome.cookies.getAll({ domain: "music.youtube.com" });
+    const cookies = await chrome.cookies.getAll({ url: "https://music.youtube.com/" });
     const cookieHeader = cookies
       .filter(c => AUTH_COOKIE_NAMES.has(c.name))
       .filter(c => !c.expirationDate || c.expirationDate * 1000 > Date.now())
