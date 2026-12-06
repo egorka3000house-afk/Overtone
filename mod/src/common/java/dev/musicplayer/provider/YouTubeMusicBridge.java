@@ -10,6 +10,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
  * Loopback-only pairing bridge for the optional Chrome companion extension.
@@ -23,6 +24,7 @@ public final class YouTubeMusicBridge {
     private static volatile long pairingExpiresAt;
     private static volatile int failedAttempts;
     private static volatile String cookieHeader;
+    private static final ConcurrentLinkedQueue<JsonObject> COMMANDS = new ConcurrentLinkedQueue<>();
 
     private YouTubeMusicBridge() {}
 
@@ -36,6 +38,7 @@ public final class YouTubeMusicBridge {
         s.createContext("/pair", YouTubeMusicBridge::pair);
         s.createContext("/status", YouTubeMusicBridge::status);
         s.createContext("/disconnect", YouTubeMusicBridge::disconnect);
+        s.createContext("/next", YouTubeMusicBridge::next);
         s.setExecutor(Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "overtone-youm-bridge");
             t.setDaemon(true);
@@ -53,6 +56,7 @@ public final class YouTubeMusicBridge {
 
     public static synchronized void disconnect() {
         cookieHeader = null;
+        COMMANDS.clear();
         pairingCode = null;
         pairingExpiresAt = 0L;
         failedAttempts = 0;
@@ -106,6 +110,20 @@ public final class YouTubeMusicBridge {
         }
     }
 
+    public static void command(String action, String value) {
+        JsonObject item = new JsonObject();
+        item.addProperty("action", action);
+        if (value != null) item.addProperty("value", value);
+        COMMANDS.offer(item);
+        while (COMMANDS.size() > 32) COMMANDS.poll();
+    }
+
+    private static void next(HttpExchange x) throws IOException {
+        if (!cors(x)) { reply(x, 403, "{}"); return; }
+        JsonObject command = COMMANDS.poll();
+        reply(x, 200, command == null ? "{}" : command.toString());
+    }
+
     private static void status(HttpExchange x) throws IOException {
         if (!cors(x)) { reply(x, 403, "{}"); return; }
         reply(x, 200, connected() ? "{\"connected\":true}" : "{\"connected\":false}");
@@ -119,7 +137,7 @@ public final class YouTubeMusicBridge {
 
     private static boolean cors(HttpExchange x) {
         String origin = x.getRequestHeaders().getFirst("Origin");
-        if (origin == null || !origin.startsWith("chrome-extension://")) return false;
+        if (origin == null || !(origin.startsWith("chrome-extension://") || origin.equals("https://music.youtube.com"))) return false;
         x.getResponseHeaders().set("Access-Control-Allow-Origin", origin);
         x.getResponseHeaders().set("Vary", "Origin");
         x.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
