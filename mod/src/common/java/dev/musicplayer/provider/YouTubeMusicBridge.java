@@ -149,7 +149,6 @@ public final class YouTubeMusicBridge {
         if (!cors(x)) { reply(x, 403, "{\"error\":\"extension_origin_required\"}"); return; }
         if ("OPTIONS".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 204, ""); return; }
         if (!"POST".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 405, "{}"); return; }
-        if (!GoogleOAuth.authenticated()) { reply(x, 403, "{\"error\":\"google_sign_in_required\"}"); return; }
         byte[] raw = x.getRequestBody().readNBytes(65537);
         if (raw.length > 65536) { reply(x, 413, "{}"); return; }
         try {
