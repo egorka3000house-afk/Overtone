@@ -178,6 +178,7 @@ public final class PlayerController {
             youtubeMusicPairingCode = null;
             status = "";
         }
+        if (current != null && !idle && engine() == youtubeMusic) youtubeMusic.positionMs();
         applyVolume(false);
         long nowNs = System.nanoTime();
         long elapsed = Math.max(0, Math.min(2000, (nowNs - statsTickNs) / 1_000_000));
