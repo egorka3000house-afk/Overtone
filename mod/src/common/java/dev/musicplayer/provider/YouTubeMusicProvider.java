@@ -7,11 +7,9 @@ import com.google.gson.JsonParser;
 import dev.musicplayer.model.Platform;
 import dev.musicplayer.model.Track;
 import dev.musicplayer.net.SafeHttp;
-import dev.musicplayer.util.Browser;
 import dev.musicplayer.util.T;
 
 import java.io.IOException;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -227,7 +225,6 @@ public final class YouTubeMusicProvider implements MusicProvider {
             completionSent = false;
             playing = true;
             YouTubeMusicBridge.command("play", track.id());
-            Browser.open("https://music.youtube.com/watch?v=" + URLEncoder.encode(track.id(), StandardCharsets.UTF_8));
             return null;
         });
     }
