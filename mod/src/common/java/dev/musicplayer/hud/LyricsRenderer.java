@@ -353,10 +353,10 @@ public final class LyricsRenderer {
         if (next != null) textW = Math.max(textW, c.textWidth(next));
 
         boolean bg = cfg.lyricsBackground > 0;
+        boolean credit = "lrc.red".equals(s.lyricsSource);
         int creditW = credit ? Math.min(maxW, c.textWidth("Lyrics from lrc.red · https://lrc.red")) : 0;
         int w = bg ? Math.max(Math.max(textW + pad * 2, creditW + pad * 2), Math.min(maxW, 160)) : Math.max(textW, creditW);
         int rows = cur.size() + (next != null ? 1 : 0);
-        boolean credit = "lrc.red".equals(s.lyricsSource);
         int h = rows * lh - 3 + (credit ? c.lineHeight() + 2 : 0) + (bg ? pad * 2 : 0);
 
         int[] o = Draw.begin(c, cfg.lyricsAnchor, cfg.lyricsOffsetX, cfg.lyricsOffsetY, cfg.lyricsScale, w, h, a);
