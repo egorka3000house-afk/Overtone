@@ -82,6 +82,8 @@
   "overtone.set.position": "Позиция",
   "overtone.set.offset_x": "Отступ X",
   "overtone.set.offset_y": "Отступ Y",
+  "overtone.set.platform_lyrics": "Тексты от музыкального сервиса",
+  "overtone.hint.platform_lyrics": "Использовать тексты, которые предоставляет подключённый музыкальный сервис (например, Яндекс Музыка).",
   "overtone.set.lyrics_sources": "Источники текста",
   "overtone.set.lrclib_lyrics": "LRCLIB",
   "overtone.set.lrc_red_lyrics": "lrc.red",
