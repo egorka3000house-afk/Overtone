@@ -174,6 +174,10 @@ public final class PlayerController {
     private void persist() { syncSession(); SessionState.markDirty(); }
 
     public void tickPersist() {
+        if (youtubeMusicPairingCode != null && youtubeMusic.isLoggedIn()) {
+            youtubeMusicPairingCode = null;
+            status = "";
+        }
         applyVolume(false);
         long nowNs = System.nanoTime();
         long elapsed = Math.max(0, Math.min(2000, (nowNs - statsTickNs) / 1_000_000));
