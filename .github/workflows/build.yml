@@ -1,0 +1,29 @@
+name: Build Overtone
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mod/**"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build all Fabric and NeoForge targets
+        working-directory: mod
+        run: ./gradlew --no-daemon buildAll
