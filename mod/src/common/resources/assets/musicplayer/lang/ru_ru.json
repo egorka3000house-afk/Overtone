@@ -304,6 +304,7 @@
   "overtone.player.queue_hint": "«+» у трека — в очередь",
   "overtone.player.history": "История",
   "overtone.player.stats": "Топ",
+  "overtone.player.plays": "%s прослушиваний",
   "overtone.player.stats_empty": "Пока нет статистики прослушивания",
   "overtone.player.history_empty": "Пока ничего не играло",
   "overtone.player.no_files": "Файлов пока нет",
