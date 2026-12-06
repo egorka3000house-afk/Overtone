@@ -42,8 +42,8 @@ public final class YouTubeMusicBridge {
         return pairingCode;
     }
 
-    /** Starts the local bridge for the Google sign-in flow; no manual pairing code is needed. */
-    public static synchronized void beginGoogleLogin() throws IOException {
+    /** Starts the local bridge for direct Chrome YouTube Music session hand-off. */
+    public static synchronized void beginChromeSession() throws IOException {
         ensureServer();
         pairingCode = null;
         pairingExpiresAt = 0L;
@@ -60,8 +60,6 @@ public final class YouTubeMusicBridge {
         HttpServer s = HttpServer.create(new InetSocketAddress("127.0.0.1", PORT), 0);
         s.createContext("/pair", YouTubeMusicBridge::pair);
         s.createContext("/session", YouTubeMusicBridge::session);
-        s.createContext("/oauth/start", YouTubeMusicBridge::oauthStart);
-        s.createContext("/oauth/status", YouTubeMusicBridge::oauthStatus);
         s.createContext("/status", YouTubeMusicBridge::status);
         s.createContext("/disconnect", YouTubeMusicBridge::disconnect);
         s.createContext("/next", YouTubeMusicBridge::next);
@@ -94,7 +92,6 @@ public final class YouTubeMusicBridge {
 
     public static synchronized void disconnect() {
         clearSession();
-        GoogleOAuth.logout();
         COMMANDS.clear();
         stopServer();
     }
@@ -146,25 +143,6 @@ public final class YouTubeMusicBridge {
         } catch (Exception e) {
             reply(x, 400, "{\"error\":\"invalid_request\"}");
         }
-    }
-
-    private static void oauthStart(HttpExchange x) throws IOException {
-        if (!cors(x)) { reply(x, 403, "{\"error\":\"extension_origin_required\"}"); return; }
-        if ("OPTIONS".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 204, ""); return; }
-        if (!"POST".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 405, "{}"); return; }
-        try {
-            GoogleOAuth.begin();
-            reply(x, 200, "{\"ok\":true,\"authenticated\":" + GoogleOAuth.authenticated() + "}");
-        } catch (Exception e) {
-            reply(x, 500, "{\"error\":\"google_oauth_start_failed\"}");
-        }
-    }
-
-    private static void oauthStatus(HttpExchange x) throws IOException {
-        if (!cors(x)) { reply(x, 403, "{}"); return; }
-        reply(x, 200, "{\"authenticated\":" + GoogleOAuth.authenticated()
-                + ",\"pending\":" + GoogleOAuth.pending()
-                + ",\"error\":" + quote(GoogleOAuth.lastError()) + "}");
     }
 
     private static void session(HttpExchange x) throws IOException {
