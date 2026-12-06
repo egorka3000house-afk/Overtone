@@ -25,7 +25,7 @@ import java.util.function.Consumer;
 public final class YouTubeMusicPlayback {
     private static final long MAX_AUDIO_BYTES = 128L * 1024L * 1024L;
     private static final YoutubeAudioSourceManager SOURCE =
-            new YoutubeAudioSourceManager(true, new dev.lavalink.youtube.clients.Music(),
+            new YoutubeAudioSourceManager(true, new dev.lavalink.youtube.clients.AndroidVr(),
                     new dev.lavalink.youtube.clients.Web(), new dev.lavalink.youtube.clients.WebEmbedded());
     private static final AacPlayer PLAYER = new AacPlayer();
 
@@ -83,8 +83,11 @@ public final class YouTubeMusicPlayback {
                     TrackFormats formats = client.loadFormats(SOURCE, http, videoId);
                     if (formats == null) continue;
                     StreamFormat aac = formats.getFormats().stream()
-                            .filter(f -> f.isDefaultAudioTrack() && f.getInfo() == FormatInfo.MP4_AAC_LC)
-                            .max(Comparator.comparingLong(StreamFormat::getBitrate))
+                            .filter(f -> f.getInfo() == FormatInfo.MP4_AAC_LC)
+                            // Prefer the default audio track, but don't reject AAC if YouTube
+                            // omits or mislabels the default-track flag.
+                            .max(Comparator.comparingInt((StreamFormat f) -> f.isDefaultAudioTrack() ? 1 : 0)
+                                    .thenComparingLong(StreamFormat::getBitrate))
                             .orElse(null);
                     if (aac == null) continue;
 
