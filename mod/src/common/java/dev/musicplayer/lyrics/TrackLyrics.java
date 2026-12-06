@@ -38,6 +38,7 @@ public final class TrackLyrics {
     private static final class Entry {
         String title = "", artist = "", platform = "";
         int shiftMs;
+        int lyricsRating;
         String file;
     }
 
@@ -82,7 +83,7 @@ public final class TrackLyrics {
 
     private static synchronized void save(Track t) {
         Entry e = all().get(key(t));
-        if (e != null && e.shiftMs == 0 && e.file == null) all().remove(key(t));
+        if (e != null && e.shiftMs == 0 && e.file == null && e.lyricsRating == 0) all().remove(key(t));
         try {
             Files.createDirectories(index().getParent());
             Path tmp = index().resolveSibling("musicplayer-track-lyrics.json.tmp");
@@ -97,6 +98,20 @@ public final class TrackLyrics {
         if (t == null || t.id() == null) return 0;
         Entry e = entry(t, false);
         return e == null ? 0 : e.shiftMs;
+    }
+
+    /** Оценка текста песни: 1 — правильный, -1 — неправильный, 0 — не оценён. */
+    public static int lyricsRating(Track t) {
+        if (t == null || t.id() == null) return 0;
+        Entry e = entry(t, false);
+        return e == null ? 0 : e.lyricsRating;
+    }
+
+    public static void setLyricsRating(Track t, int rating) {
+        if (t == null || t.id() == null) return;
+        Entry e = entry(t, true);
+        e.lyricsRating = Math.max(-1, Math.min(1, rating));
+        save(t);
     }
 
     /** Общий сдвиг из настроек плюс сдвиг играющей песни. */
