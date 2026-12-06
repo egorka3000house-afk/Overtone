@@ -232,6 +232,9 @@ public final class YouTubeMusicProvider implements MusicProvider {
 
     @Override public CompletableFuture<Void> play(Track track) {
         if (!isLoggedIn()) return CompletableFuture.failedFuture(new IOException("Connect Chrome to YouTube Music first."));
+        long heartbeatAge = System.currentTimeMillis() - YouTubeMusicBridge.browserStateAt();
+        if (YouTubeMusicBridge.browserStateAt() == 0L || heartbeatAge > 15000L)
+            return CompletableFuture.failedFuture(new IOException("Keep the signed-in YouTube Music tab open in Chrome."));
         return Background.run(() -> {
             playingId = track.id();
             durationMs = track.durationMs();
