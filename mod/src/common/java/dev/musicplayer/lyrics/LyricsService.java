@@ -91,6 +91,16 @@ public final class LyricsService {
             synced.add(amll);
             names.put(amll, "AMLL");
         }
+        if (online && c.lrcRedContactEmail != null && !c.lrcRedContactEmail.isBlank()) {
+            CompletableFuture<List<LyricLine>> lrcRed = guard(LrcRedClient.fetch(t), SOURCE_TIMEOUT_SECONDS);
+            synced.add(lrcRed);
+            names.put(lrcRed, "lrc.red");
+        }
+        if (online && c.musixmatchLyrics && c.musixmatchApiKey != null && !c.musixmatchApiKey.isBlank()) {
+            CompletableFuture<List<LyricLine>> musixmatch = guard(MusixmatchClient.fetch(t), SOURCE_TIMEOUT_SECONDS);
+            synced.add(musixmatch);
+            names.put(musixmatch, "Musixmatch");
+        }
         CompletableFuture<List<LyricLine>> lrclibRaw = online ? LrcLibClient.fetch(t) : done(List.of());
         CompletableFuture<List<LyricLine>> lrclib = guard(lrclibRaw, LRCLIB_TIMEOUT_SECONDS);
         synced.add(lrclib);
@@ -122,9 +132,10 @@ public final class LyricsService {
                 .thenApply(l -> {
                     String when = (System.currentTimeMillis() - start) + " ms" + (ahead ? ", ahead of time" : "");
                     if (!l.isEmpty()) {
-                        LyricsCache.put(t, l);
                         String from = "?";
                         for (var e : names.entrySet()) if (e.getKey().getNow(null) == l) from = e.getValue();
+                        // Musixmatch licensing may prohibit persistent storage; keep its result session-only.
+                        if (!"Musixmatch".equals(from)) LyricsCache.put(t, l);
                         MusicPlayerMod.LOGGER.info("Lyrics for \"{}\" by {}: {}, {} lines{} ({})", t.title(), t.artist(), from,
                                 l.size(), l.get(0).timeMs() == LyricLine.UNSYNCED ? " without timings" : "", when);
                         return l;
