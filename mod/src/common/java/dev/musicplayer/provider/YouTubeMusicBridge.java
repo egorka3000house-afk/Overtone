@@ -25,6 +25,8 @@ public final class YouTubeMusicBridge {
     private static volatile int failedAttempts;
     private static volatile String cookieHeader;
     private static final ConcurrentLinkedQueue<JsonObject> COMMANDS = new ConcurrentLinkedQueue<>();
+    private static volatile JsonObject browserState;
+    private static volatile long browserStateAt;
 
     private YouTubeMusicBridge() {}
 
@@ -34,12 +36,15 @@ public final class YouTubeMusicBridge {
         pairingExpiresAt = System.currentTimeMillis() + 180_000L;
         failedAttempts = 0;
         cookieHeader = null;
+        browserState = null;
+        browserStateAt = 0L;
         COMMANDS.clear();
         HttpServer s = HttpServer.create(new InetSocketAddress("127.0.0.1", PORT), 0);
         s.createContext("/pair", YouTubeMusicBridge::pair);
         s.createContext("/status", YouTubeMusicBridge::status);
         s.createContext("/disconnect", YouTubeMusicBridge::disconnect);
         s.createContext("/next", YouTubeMusicBridge::next);
+        s.createContext("/state", YouTubeMusicBridge::state);
         s.setExecutor(Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "overtone-youm-bridge");
             t.setDaemon(true);
@@ -57,6 +62,8 @@ public final class YouTubeMusicBridge {
 
     public static synchronized void disconnect() {
         cookieHeader = null;
+        browserState = null;
+        browserStateAt = 0L;
         COMMANDS.clear();
         pairingCode = null;
         pairingExpiresAt = 0L;
@@ -108,6 +115,32 @@ public final class YouTubeMusicBridge {
             reply(x, 200, "{\"ok\":true}");
         } catch (Exception e) {
             reply(x, 400, "{\"error\":\"invalid_request\"}");
+        }
+    }
+
+    static JsonObject browserState() {
+        JsonObject state = browserState;
+        return state == null ? null : state.deepCopy();
+    }
+
+    static long browserStateAt() { return browserStateAt; }
+
+    private static void state(HttpExchange x) throws IOException {
+        if (!cors(x)) { reply(x, 403, "{}"); return; }
+        if (!"POST".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 405, "{}"); return; }
+        byte[] raw = x.getRequestBody().readNBytes(8193);
+        if (raw.length > 8192) { reply(x, 413, "{}"); return; }
+        try {
+            JsonObject state = JsonParser.parseString(new String(raw, StandardCharsets.UTF_8)).getAsJsonObject();
+            if (!state.has("currentTime") || !state.has("paused") || !state.get("currentTime").isJsonPrimitive()) {
+                reply(x, 400, "{}");
+                return;
+            }
+            browserState = state;
+            browserStateAt = System.currentTimeMillis();
+            reply(x, 200, "{\"ok\":true}");
+        } catch (Exception e) {
+            reply(x, 400, "{}");
         }
     }
 
