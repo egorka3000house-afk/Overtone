@@ -48,6 +48,27 @@ public final class SessionState {
     public boolean helpSeen;
     public List<TrackData> userQueue = new ArrayList<>();
     public List<TrackData> results = new ArrayList<>();
+    public List<TrackData> history = new ArrayList<>();
+    public List<PlayStatData> playStats = new ArrayList<>();
+
+    public static final class PlayStatData {
+        public TrackData track;
+        public long plays, listenedMs, lastPlayedAt;
+    }
+
+    public List<Track> historyTracks() {
+        List<Track> out = new ArrayList<>();
+        if (history != null) for (TrackData d : history) if (d != null && d.id != null) out.add(d.toTrack());
+        return out;
+    }
+
+    public void setHistory(List<Track> tracks) {
+        List<TrackData> out = new ArrayList<>();
+        for (Track t : tracks) out.add(TrackData.of(t));
+        history = out;
+    }
+
+    public void setPlayStats(List<PlayStatData> stats) { playStats = new ArrayList<>(stats); }
 
     public static synchronized SessionState get() {
         if (instance == null) instance = load();
@@ -97,6 +118,8 @@ public final class SessionState {
         if (s.query == null) s.query = "";
         if (s.results == null) s.results = new ArrayList<>();
         if (s.userQueue == null) s.userQueue = new ArrayList<>();
+        if (s.history == null) s.history = new ArrayList<>();
+        if (s.playStats == null) s.playStats = new ArrayList<>();
         if (s.repeat == null) s.repeat = "OFF";
         s.volume = Math.max(0f, Math.min(1f, s.volume));
         s.preMuteVolume = Math.max(0.05f, Math.min(1f, s.preMuteVolume));
