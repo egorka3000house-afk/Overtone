@@ -88,7 +88,8 @@ public final class LyricsService {
         List<CompletableFuture<List<LyricLine>>> synced = new ArrayList<>();
         Map<CompletableFuture<List<LyricLine>>, String> names = new java.util.IdentityHashMap<>();
         CompletableFuture<List<LyricLine>> platformSynced = c.platformLyrics
-                ? guard(source.lyrics(t, true), SOURCE_TIMEOUT_SECONDS) : done(List.of());
+                ? guard(source.lyrics(t, true), SOURCE_TIMEOUT_SECONDS)
+                    .thenApply(l -> validForTrack(t, l) ? l : List.of()) : done(List.of());
         synced.add(platformSynced);
         names.put(platformSynced, "platform");
         if (online && c.amllLyrics) {
@@ -116,7 +117,8 @@ public final class LyricsService {
             names.put(kugou, "KuGou");
         }
         CompletableFuture<List<LyricLine>> platformPlain = c.platformLyrics
-                ? guard(source.lyrics(t, false), SOURCE_TIMEOUT_SECONDS) : done(List.of());
+                ? guard(source.lyrics(t, false), SOURCE_TIMEOUT_SECONDS)
+                    .thenApply(l -> validForTrack(t, l) ? l : List.of()) : done(List.of());
         names.put(platformPlain, "platform");
 
         List<CompletableFuture<List<LyricLine>>> plain = List.of(platformPlain, lrclib);
@@ -204,6 +206,10 @@ public final class LyricsService {
             while (c.getCause() != null && c.getMessage() == null) c = c.getCause();
             return c.getMessage() != null ? c.getMessage() : c.getClass().getSimpleName();
         }
+    }
+
+    private static boolean validForTrack(Track t, List<LyricLine> lines) {
+        return lines != null && !lines.isEmpty() && TrackMatch.scriptOk(t.title(), lines);
     }
 
     private static boolean isSynced(List<LyricLine> l) { return !l.isEmpty() && l.get(0).timeMs() != LyricLine.UNSYNCED; }
