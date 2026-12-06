@@ -127,6 +127,7 @@ public final class YouTubeMusicBridge {
 
     private static void state(HttpExchange x) throws IOException {
         if (!cors(x)) { reply(x, 403, "{}"); return; }
+        if ("OPTIONS".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 204, ""); return; }
         if (!"POST".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 405, "{}"); return; }
         byte[] raw = x.getRequestBody().readNBytes(8193);
         if (raw.length > 8192) { reply(x, 413, "{}"); return; }
