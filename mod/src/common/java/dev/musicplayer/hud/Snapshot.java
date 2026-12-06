@@ -16,6 +16,7 @@ public final class Snapshot {
     public boolean playing;
     public List<LyricLine> lyrics = List.of();
     public boolean synced;
+    public String lyricsSource;
 
     private static List<LyricLine> demoLyrics;
 
@@ -32,6 +33,7 @@ public final class Snapshot {
         s.posMs = ctl.engine().positionMs();
         s.playing = ctl.engine().isPlaying();
         s.lyrics = ctl.lyrics;
+        s.lyricsSource = dev.musicplayer.lyrics.LyricsService.source(t);
         s.synced = !s.lyrics.isEmpty() && s.lyrics.get(0).timeMs() != LyricLine.UNSYNCED;
         return s;
     }
