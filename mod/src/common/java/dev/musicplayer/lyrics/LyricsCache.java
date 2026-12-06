@@ -39,7 +39,7 @@ final class LyricsCache {
 
     private static Path dir() { return Env.configDir().resolve("musicplayer-cache").resolve("lyrics"); }
 
-    private static String key(Track t) { return (t.provider() == null ? "yandex" : t.provider()) + ":" + t.id(); }
+    private static String key(Track t) { return "match-v2:" + (t.provider() == null ? "yandex" : t.provider()) + ":" + t.id(); }
 
     private static Path file(Track t) { return dir().resolve(key(t).replaceAll("[^A-Za-z0-9._-]", "_") + ".json"); }
 
