@@ -420,6 +420,22 @@ public final class WorldLyricsRenderer {
    private static void drawTrackLyrics(PoseStack pose, WorldText out, Font font, Vec3 cam, double yaw, HudConfig cfg, float dt, long now) {
       PlayerController ctl = PlayerController.I;
       List<LyricLine> lines = ctl.lyrics;
+      // Persistent source credit: refreshed each frame so it remains visible for the full world-lyrics session.
+      extras.removeIf(g -> g.index == -3 && !"lrc.red".equals(dev.musicplayer.lyrics.LyricsService.source(ctl.current)));
+      if ("lrc.red".equals(dev.musicplayer.lyrics.LyricsService.source(ctl.current))) {
+         Group credit = null;
+         for (Group g : extras) if (g.index == -3) { credit = g; break; }
+         if (credit == null) {
+            credit = new Group(-3, true, 0L, false);
+            credit.vert = -0.72F;
+            credit.sizeK = 0.62F;
+            credit.distK = 0.92F;
+            credit.hold = Long.MAX_VALUE / 4;
+            addWords(credit, font, "Lyrics from lrc.red · https://lrc.red", 1L);
+            extras.add(credit);
+         }
+         credit.wallStart = now;
+      }
       if (lines != lastLines) {
          lastLines = lines;
          groups.clear();
