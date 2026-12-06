@@ -38,6 +38,10 @@ public final class LyricsService {
     private static volatile Track wanted, upcoming;
     /** Если текст уже ищется (например, заранее для следующего трека), второй поиск не запускаем. */
     private static final Map<Track, CompletableFuture<List<LyricLine>>> RUNNING = new ConcurrentHashMap<>();
+    private static final Map<String, String> SOURCES = new ConcurrentHashMap<>();
+
+    /** Источник текста для подписи в HUD. */
+    public static String source(Track t) { return t == null ? null : SOURCES.get(t.id()); }
 
     private LyricsService() {}
 
@@ -135,7 +139,9 @@ public final class LyricsService {
                         String from = "?";
                         for (var e : names.entrySet()) if (e.getKey().getNow(null) == l) from = e.getValue();
                         // Musixmatch licensing may prohibit persistent storage; keep its result session-only.
-                        if (!"Musixmatch".equals(from)) LyricsCache.put(t, l);
+                        SOURCES.put(t.id(), from);
+                        // lrc.red и Musixmatch не кэшируем: источник нужен для обязательной атрибуции в HUD.
+                        if (!"Musixmatch".equals(from) && !"lrc.red".equals(from)) LyricsCache.put(t, l);
                         MusicPlayerMod.LOGGER.info("Lyrics for \"{}\" by {}: {}, {} lines{} ({})", t.title(), t.artist(), from,
                                 l.size(), l.get(0).timeMs() == LyricLine.UNSYNCED ? " without timings" : "", when);
                         return l;
