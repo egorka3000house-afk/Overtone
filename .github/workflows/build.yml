@@ -24,6 +24,9 @@ jobs:
           java-version: "25"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+      - name: Make Gradle wrapper executable
+        working-directory: mod
+        run: chmod +x gradlew
       - name: Build all Fabric and NeoForge targets
         working-directory: mod
         run: ./gradlew --no-daemon buildAll
