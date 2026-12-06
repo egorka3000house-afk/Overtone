@@ -49,6 +49,8 @@ public final class PlayerConfig {
 
     /** Пословные тексты из AMLL TTML DB (раз в несколько дней скачивается индекс с GitHub). */
     public boolean amllLyrics = true;
+    /** Тексты, предоставляемые музыкальной площадкой (например, Яндекс Музыкой). */
+    public boolean platformLyrics = true;
     /** LRCLIB: синхронизированные и обычные тексты. */
     public boolean lrclibLyrics = true;
     /** lrc.red: синхронизированные тексты; требуется контактный email. */
