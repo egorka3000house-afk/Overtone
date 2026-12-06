@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Источники опрашиваются параллельно: цепочкой один зависший (VPN, блокировки) съедал общий таймаут, и до LRCLIB
- * дело не доходило. Приоритет: площадка, AMLL, LRCLIB, KuGou; без таймкодов — площадка, LRCLIB.
+ * дело не доходило. Приоритет: площадка, AMLL, lrc.red, Musixmatch, LRCLIB, KuGou; без таймкодов — площадка, LRCLIB.
  */
 public final class LyricsService {
     private static final long SOURCE_TIMEOUT_SECONDS = 20;
