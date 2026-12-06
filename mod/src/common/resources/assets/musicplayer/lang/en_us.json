@@ -82,6 +82,8 @@
   "overtone.set.position": "Position",
   "overtone.set.offset_x": "Offset X",
   "overtone.set.offset_y": "Offset Y",
+  "overtone.set.platform_lyrics": "Lyrics from music service",
+  "overtone.hint.platform_lyrics": "Use lyrics supplied by the connected music service (for example, Yandex Music).",
   "overtone.set.lyrics_sources": "Lyrics sources",
   "overtone.set.lrclib_lyrics": "LRCLIB",
   "overtone.set.lrc_red_lyrics": "lrc.red",
