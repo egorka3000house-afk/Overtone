@@ -281,6 +281,7 @@
   "overtone.player.search": "Поиск треков…",
   "overtone.player.search_local": "Поиск по файлам…",
   "overtone.player.find": "Найти",
+  "overtone.player.queue_clear": "Очистить очередь",
   "overtone.player.queue": "Очередь",
   "overtone.player.folder": "Папка",
   "overtone.player.refresh": "Обновить",
