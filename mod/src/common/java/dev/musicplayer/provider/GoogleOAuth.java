@@ -63,7 +63,7 @@ public final class GoogleOAuth {
 
         HttpServer callback = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         int port = callback.getAddress().getPort();
-        String redirect = "http://127.0.0.1:" + port + "/";
+        String redirect = "http://127.0.0.1:" + port;
         callback.createContext("/", GoogleOAuth::callback);
         callback.setExecutor(Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "overtone-google-oauth");
