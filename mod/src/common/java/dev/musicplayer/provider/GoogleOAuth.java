@@ -40,12 +40,14 @@ public final class GoogleOAuth {
     private static volatile String verifier;
     private static volatile HttpServer callbackServer;
     private static volatile String lastError = "";
+    private static volatile String clientSecret = "";
 
     private GoogleOAuth() {}
 
     public static synchronized void begin() throws IOException {
         if (pending) return;
         lastError = "";
+        clientSecret = loadClientSecret();
         if (restore()) return;
         byte[] random = new byte[32];
         RANDOM.nextBytes(random);
@@ -119,6 +121,7 @@ public final class GoogleOAuth {
             if (refreshToken.isBlank()) return false;
             JsonObject response = postForm(TOKEN_ENDPOINT,
                     "client_id=" + enc(CLIENT_ID)
+                    + "&client_secret=" + enc(clientSecret)
                     + "&grant_type=refresh_token"
                     + "&refresh_token=" + enc(refreshToken));
             if (!response.has("access_token")) return false;
@@ -146,6 +149,7 @@ public final class GoogleOAuth {
             String redirect = "http://127.0.0.1:" + port;
             JsonObject token = postForm(TOKEN_ENDPOINT,
                     "client_id=" + enc(CLIENT_ID)
+                    + "&client_secret=" + enc(clientSecret)
                     + "&code=" + enc(code)
                     + "&code_verifier=" + enc(verifier)
                     + "&grant_type=authorization_code"
@@ -248,6 +252,31 @@ public final class GoogleOAuth {
         callbackServer = null;
         if (server != null) server.stop(0);
         try { Files.deleteIfExists(tokenFile()); } catch (IOException ignored) {}
+    }
+
+    private static String loadClientSecret() throws IOException {
+        Path file = Env.configDir().resolve("overtone").resolve("google-oauth-client.json");
+        if (!Files.isRegularFile(file)) {
+            throw new IOException("Не найден файл config/overtone/google-oauth-client.json. Скопируйте туда JSON OAuth-клиента Desktop app из Google Cloud Console.");
+        }
+        try {
+            JsonObject root = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+            JsonObject client = root.has("installed") ? root.getAsJsonObject("installed")
+                    : root.has("web") ? root.getAsJsonObject("web") : root;
+            String fileClientId = client.has("client_id") ? client.get("client_id").getAsString() : "";
+            String secret = client.has("client_secret") ? client.get("client_secret").getAsString() : "";
+            if (!CLIENT_ID.equals(fileClientId)) {
+                throw new IOException("В JSON указан другой OAuth Client ID. Используйте скачанный Desktop app JSON для Overtone.");
+            }
+            if (secret.isBlank()) {
+                throw new IOException("В JSON OAuth-клиента отсутствует client_secret. Скачайте JSON для типа Desktop app.");
+            }
+            return secret;
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException("Не удалось прочитать config/overtone/google-oauth-client.json. Проверьте, что это исходный JSON из Google Cloud Console.", e);
+        }
     }
 
     private static Path tokenFile() {
