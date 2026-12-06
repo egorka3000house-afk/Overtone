@@ -281,6 +281,7 @@
   "overtone.player.search": "Search tracks…",
   "overtone.player.search_local": "Search files…",
   "overtone.player.find": "Search",
+  "overtone.player.queue_clear": "Clear queue",
   "overtone.player.queue": "Queue",
   "overtone.player.folder": "Folder",
   "overtone.player.refresh": "Refresh",
