@@ -14,6 +14,8 @@ import dev.musicplayer.provider.MusicProvider;
 import dev.musicplayer.provider.SoundCloudProvider;
 import dev.musicplayer.provider.SpotifyProvider;
 import dev.musicplayer.provider.YandexMusicProvider;
+import dev.musicplayer.provider.YouTubeMusicProvider;
+import dev.musicplayer.provider.YouTubeMusicBridge;
 import dev.musicplayer.share.ShareClient;
 
 import java.nio.file.Path;
@@ -37,6 +39,8 @@ public final class PlayerController {
     public final LocalMusicProvider local = new LocalMusicProvider();
     public final SoundCloudProvider soundcloud = new SoundCloudProvider();
     public final SpotifyProvider spotify = new SpotifyProvider();
+    public final YouTubeMusicProvider youtubeMusic = new YouTubeMusicProvider();
+    public volatile String youtubeMusicPairingCode;
     private final Map<Platform, MusicProvider> providers = new EnumMap<>(Platform.class);
 
     /** Площадка, открытая в плеере. null — пользователь на экране выбора. Музыка при этом играет дальше. */
@@ -104,6 +108,7 @@ public final class PlayerController {
         providers.put(Platform.LOCAL, local);
         providers.put(Platform.SOUNDCLOUD, soundcloud);
         providers.put(Platform.SPOTIFY, spotify);
+        providers.put(Platform.YOUTUBE_MUSIC, youtubeMusic);
         for (MusicProvider p : providers.values()) {
             p.onFinished(() -> onTrackEnd(p));
             p.onAudioError(m -> { status = T.get("status.audio_error", m); idle = true; });   // idle — чтобы кнопка play пробовала снова
@@ -291,6 +296,23 @@ public final class PlayerController {
         spotify.login(clientId).whenComplete((v, e) -> status = e == null ? "" : T.get("status.login_failed", msg(e)));
     }
 
+    /** Starts a short-lived local pairing session for the Chrome companion. */
+    public void loginYouTubeMusic() {
+        try {
+            youtubeMusicPairingCode = YouTubeMusicBridge.beginPairing();
+            status = "Open the Overtone + YouTube Music extension in Chrome and enter the code.";
+            dev.musicplayer.util.Browser.open("https://music.youtube.com");
+        } catch (Exception e) {
+            youtubeMusicPairingCode = null;
+            status = T.get("status.login_failed", msg(e));
+        }
+    }
+
+    public void cancelYouTubeMusicPairing() {
+        youtubeMusicPairingCode = null;
+        if (!youtubeMusic.isLoggedIn()) YouTubeMusicBridge.disconnect();
+    }
+
     public void openLocalFolder() {
         if (!local.openFolder()) status = T.get("status.folder_failed", dev.musicplayer.local.LocalLibrary.defaultFolder().toAbsolutePath().normalize());
     }
@@ -313,6 +335,7 @@ public final class PlayerController {
         if (p == null || !p.platform().needsLogin) return;
         boolean playingHere = current != null && provider(current) == p;
         p.logout();
+        if (p == youtubeMusic) youtubeMusicPairingCode = null;
         trail.clear();
         results = List.of();
         resultsVersion++;
