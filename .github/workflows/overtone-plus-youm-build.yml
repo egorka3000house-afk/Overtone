@@ -5,10 +5,12 @@ on:
   push:
     branches:
       - feature/youtube-music-overtone-plus-youm
+      - feature/youtube-music-native-audio
     paths:
       - "mod/**"
       - "browser-extension/**"
       - ".github/workflows/overtone-plus-youm-build.yml"
+      - "README.md"
 
 permissions:
   contents: read
@@ -18,7 +20,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      mod: ${{ steps.filter.outputs.mod }}
+      extension: ${{ steps.filter.outputs.extension }}
+    steps:
+      - name: Check out branch history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Detect changed components
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            mod:
+              - 'mod/**'
+            extension:
+              - 'browser-extension/**'
+
   build:
+    needs: changes
+    if: needs.changes.outputs.mod == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -29,14 +53,36 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-      - name: Set up Gradle
+      - name: Set up Gradle with dependency and build cache
         uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+          cache-cleanup: on-success
       - name: Build every supported loader and Minecraft version
         working-directory: mod
-        run: bash ./gradlew --no-daemon cleanDist buildAll
+        run: bash ./gradlew --parallel buildAll
+
+  package:
+    needs: changes
+    if: needs.changes.outputs.extension == 'true' || needs.changes.outputs.mod == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+      - name: Prepare artifact directory
+        run: mkdir -p mod/dist
       - name: Package Chrome companion
-        run: zip -r mod/dist/overtone-plus-youm-chrome.zip browser-extension/chrome
-      - name: Upload Overtone + YouTube Music artifacts
+        run: zip -qr mod/dist/overtone-plus-youm-chrome.zip browser-extension/chrome
+      - name: Upload Chrome companion
+        if: needs.changes.outputs.mod != 'true' && github.event_name != 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: overtone-plus-youm-chrome
+          path: mod/dist/overtone-plus-youm-chrome.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload complete Overtone build
+        if: needs.changes.outputs.mod == 'true' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: overtone-plus-youm-build
