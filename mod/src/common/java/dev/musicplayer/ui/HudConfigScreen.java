@@ -188,6 +188,13 @@ public class HudConfigScreen extends ModScreen {
                 rows.add(choice("lyrics_mode", () -> c.lyricsMode, v -> c.lyricsMode = v));
                 rows.add(toggle("card_lyrics", () -> c.cardLyrics, v -> c.cardLyrics = v));
                 rows.add(toggle("word_karaoke", () -> c.lyricsWordKaraoke, v -> c.lyricsWordKaraoke = v));
+                rows.add(header("lyrics_sources"));
+                rows.add(toggle("online_lyrics", () -> p.onlineLyrics, v -> p.onlineLyrics = v));
+                rows.add(toggle("lrclib_lyrics", () -> p.lrclibLyrics, v -> p.lrclibLyrics = v));
+                rows.add(toggle("amll_lyrics", () -> p.amllLyrics, v -> p.amllLyrics = v));
+                rows.add(toggle("lrc_red_lyrics", () -> p.lrcRedLyrics, v -> p.lrcRedLyrics = v));
+                rows.add(toggle("kugou_lyrics", () -> p.kugouLyrics, v -> p.kugouLyrics = v));
+                rows.add(toggle("musixmatch_lyrics", () -> p.musixmatchLyrics, v -> p.musixmatchLyrics = v));
                 rows.add(header("animation"));
                 rows.add(choice("lyrics_enter", () -> c.lyricsEnter, v -> c.lyricsEnter = v));
                 rows.add(choice("world_exit", () -> c.lyricsExit, v -> c.lyricsExit = v));
@@ -355,9 +362,6 @@ public class HudConfigScreen extends ModScreen {
                 rows.add(toggle("disk_cache", () -> p.diskCache, v -> p.diskCache = v));
                 rows.add(new ButtonRow("clear_cache", () -> T.get("btn.clear_cache", PlayerController.I.yandex.cacheMegabytes()),
                         () -> PlayerController.I.yandex.clearCache(), false));
-                rows.add(toggle("online_lyrics", () -> p.onlineLyrics, v -> p.onlineLyrics = v));
-                rows.add(toggle("amll_lyrics", () -> p.amllLyrics, v -> p.amllLyrics = v));
-                rows.add(toggle("kugou_lyrics", () -> p.kugouLyrics, v -> p.kugouLyrics = v));
                 rows.add(button("open_folder", () -> PlayerController.I.openLocalFolder(), false));
                 rows.add(toggle("discord", () -> p.discordPresence, v -> p.discordPresence = v));
                 rows.add(toggle("share_visible", () -> p.shareVisible, v -> p.shareVisible = v));
