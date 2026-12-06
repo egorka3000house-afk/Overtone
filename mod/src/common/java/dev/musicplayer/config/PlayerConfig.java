@@ -54,7 +54,7 @@ public final class PlayerConfig {
     public boolean kugouLyrics = false;
 
     /** lrc.red: нужен контактный email для обязательного User-Agent и ссылка-атрибуция в интерфейсе. */
-    public String lrcRedContactEmail = "";
+    public String lrcRedContactEmail = "egorka3000house@gmail.com";
 
     /** Musixmatch: включать только с API-планом, разрешающим полные тексты в стороннем приложении. */
     public boolean musixmatchLyrics = false;
