@@ -13,7 +13,7 @@ async function applyCommand(command) {
       location.assign(target.href);
     } else {
       const video = await waitForVideo();
-      if (video) await video.play().catch(() => {});
+      if (video) { video.currentTime = 0; await video.play().catch(() => {}); }
     }
     return;
   }
