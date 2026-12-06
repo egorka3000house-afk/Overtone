@@ -4,12 +4,22 @@ apply plugin: 'java'
 def t = new groovy.json.JsonSlurper().parse(rootProject.file('targets.json')).find { it.name == project.name }
 ext.target = t
 
+configurations {
+    youtubeRuntime
+}
+
+dependencies {
+    youtubeRuntime 'dev.arbjerg:lavaplayer:2.2.7'
+    youtubeRuntime 'dev.lavalink.youtube:v2:1.18.2'
+}
+
 group = 'dev.musicplayer'
 version = "${mod_version}-mc${t.label}-${t.loader}"
 base.archivesName = 'overtone+youm'
 
 repositories {
     mavenCentral()
+    maven { url = 'https://maven.lavalink.dev/releases' }
 }
 
 java {
@@ -37,6 +47,11 @@ sourceSets.main {
 
 // Лицензии должны идти вместе с бинарником (MIT SpotifyMusicMod — обязательно)
 tasks.named('jar') {
+    from {
+        configurations.youtubeRuntime.collect { dependency -> dependency.isDirectory() ? dependency : zipTree(dependency) }
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
     from(rootProject.file('LICENSE'))
     from(rootProject.file('THIRD_PARTY_NOTICES.txt'))
     from(rootProject.file('LICENSE-SpotifyMusicMod.txt'))
