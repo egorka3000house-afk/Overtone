@@ -58,6 +58,7 @@
   "overtone.btn.clear_cache": "Clear cache (%s MB)",
   "overtone.tab.widget": "Widget",
   "overtone.tab.lyrics": "Lyrics",
+  "overtone.section.lyrics_sources": "LYRICS SOURCES",
   "overtone.tab.world": "In world",
   "overtone.tab.volume": "Volume",
   "overtone.tab.player": "Player",
