@@ -303,6 +303,8 @@
   "overtone.player.queue_empty": "The queue is empty",
   "overtone.player.queue_hint": "“+” next to a track adds it to the queue",
   "overtone.player.history": "History",
+  "overtone.player.stats": "Top",
+  "overtone.player.stats_empty": "No listening statistics yet",
   "overtone.player.history_empty": "Nothing played yet",
   "overtone.player.no_files": "No files yet",
   "overtone.player.tracks_here": "Tracks will appear here",
