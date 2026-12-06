@@ -167,7 +167,8 @@ public final class GoogleOAuth {
         } catch (Exception e) {
             authenticated = false;
             lastError = safeMessage(e);
-            respond(exchange, 400, "Не удалось выполнить вход Google. Вернитесь в Overtone и повторите попытку.");
+            respond(exchange, 400, "Не удалось выполнить вход Google: " + htmlEscape(lastError)
+                    + ". Вернитесь в Overtone после исправления причины.");
         } finally {
             pending = false;
             state = null;
@@ -191,15 +192,27 @@ public final class GoogleOAuth {
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(form, StandardCharsets.UTF_8)).build();
         HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-        JsonObject body = JsonParser.parseString(response.body()).getAsJsonObject();
-        if (response.statusCode() / 100 != 2) throw new IOException("Google OAuth HTTP " + response.statusCode());
+        JsonObject body;
+        try {
+            body = JsonParser.parseString(response.body()).getAsJsonObject();
+        } catch (Exception parseError) {
+            throw new IOException("Google OAuth вернул HTTP " + response.statusCode() + " и непонятный ответ.");
+        }
+        if (response.statusCode() / 100 != 2) {
+            String error = body.has("error") ? body.get("error").getAsString() : "unknown_error";
+            String description = body.has("error_description") ? body.get("error_description").getAsString() : "";
+            throw new IOException("Google OAuth " + error + (description.isBlank() ? "" : ": " + description)
+                    + " (HTTP " + response.statusCode() + ")");
+        }
         return body;
     }
 
     private static JsonObject getJson(String url) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(20)).GET().build();
         HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-        if (response.statusCode() / 100 != 2) throw new IOException("Google token verification failed.");
+        if (response.statusCode() / 100 != 2) {
+            throw new IOException("Проверка Google ID token завершилась HTTP " + response.statusCode() + ".");
+        }
         return JsonParser.parseString(response.body()).getAsJsonObject();
     }
 
@@ -260,6 +273,11 @@ public final class GoogleOAuth {
     private static String safeMessage(Exception e) {
         String message = e.getMessage();
         return message == null || message.isBlank() ? "Google sign-in failed." : message;
+    }
+
+    private static String htmlEscape(String value) {
+        return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("\"", "&quot;").replace("'", "&#39;");
     }
 
     private static void respond(HttpExchange exchange, int status, String message) throws IOException {
