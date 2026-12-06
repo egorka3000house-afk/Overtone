@@ -1,5 +1,27 @@
-// MV3 service worker: the extension (not the YouTube page) talks to the local Overtone bridge.
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type === "overtone-start-capture") {
+    (async () => {
+      const tabId = message.tabId;
+      if (!Number.isInteger(tabId)) throw new Error("Open YouTube Music in a tab first.");
+      const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId });
+      const contexts = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] });
+      if (contexts.length === 0) {
+        await chrome.offscreen.createDocument({
+          url: "offscreen.html",
+          reasons: ["USER_MEDIA"],
+          justification: "Capture the signed-in YouTube Music tab and route its audio into Overtone."
+        });
+      }
+      const result = await chrome.runtime.sendMessage({ type: "overtone-start-capture", streamId });
+      if (!result?.ok) throw new Error(result?.error || "Could not start tab audio capture.");
+      return { ok: true };
+    })().then(sendResponse).catch(error => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message?.type === "overtone-stop-capture") {
+    chrome.runtime.sendMessage({ type: "overtone-stop-capture" }).then(sendResponse).catch(() => sendResponse({ ok: true }));
+    return true;
+  }
   if (!message || message.type !== "overtone-poll") return;
   if (!sender.url || !sender.url.startsWith("https://music.youtube.com/")) {
     sendResponse({});
