@@ -44,7 +44,6 @@ public final class YouTubeMusicProvider implements MusicProvider {
 
     @Override public void logout() {
         stop();
-        YouTubeMusicPlayback.stop();
         YouTubeMusicBridge.clearSession();
     }
 
@@ -258,5 +257,5 @@ public final class YouTubeMusicProvider implements MusicProvider {
         YouTubeMusicPlayback.setVolume(volume);
     }
     @Override public void onFinished(Runnable r) { finished = r; YouTubeMusicPlayback.onFinished(r); }
-    @Override public void onAudioError(Consumer<String> c) { errorSink = c; }
+    @Override public void onAudioError(Consumer<String> c) { errorSink = c; YouTubeMusicPlayback.onError(c); }
 }
