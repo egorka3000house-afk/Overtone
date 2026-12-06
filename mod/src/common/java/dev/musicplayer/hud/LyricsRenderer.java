@@ -355,7 +355,8 @@ public final class LyricsRenderer {
         boolean bg = cfg.lyricsBackground > 0;
         int w = bg ? Math.max(textW + pad * 2, Math.min(maxW, 160)) : textW;
         int rows = cur.size() + (next != null ? 1 : 0);
-        int h = rows * lh - 3 + (bg ? pad * 2 : 0);
+        boolean credit = "lrc.red".equals(s.lyricsSource);
+        int h = rows * lh - 3 + (credit ? c.lineHeight() + 2 : 0) + (bg ? pad * 2 : 0);
 
         int[] o = Draw.begin(c, cfg.lyricsAnchor, cfg.lyricsOffsetX, cfg.lyricsOffsetY, cfg.lyricsScale, w, h, a);
         int x = o[0], y = o[1];
@@ -379,7 +380,9 @@ public final class LyricsRenderer {
         }
         if (next != null) {
             c.text(next, x + (w - c.textWidth(next)) / 2, ty, argb(C_DIM, a255(a * 0.8f)), cfg.lyricsShadow);
+            ty += lh;
         }
+        if (credit) drawLrcRedCredit(c, x, ty + 1, w, a, cfg.lyricsShadow);
         c.pop();
     }
 
@@ -388,7 +391,8 @@ public final class LyricsRenderer {
         int n = Math.max(2, cfg.lyricsLines), mid = cfg.lyricsShowPast ? n / 2 : 0;
         int w = cfg.lyricsWidth;
         int slot = c.lineHeight() + 5;
-        int h = n * slot - 5 + pad * 2;
+        boolean credit = "lrc.red".equals(s.lyricsSource);
+        int h = n * slot - 5 + pad * 2 + (credit ? c.lineHeight() + 2 : 0);
         int inner = w - pad * 2;
 
         int[] o = Draw.begin(c, cfg.lyricsAnchor, cfg.lyricsOffsetX, cfg.lyricsOffsetY, cfg.lyricsScale, w, h, a);
@@ -419,6 +423,13 @@ public final class LyricsRenderer {
             if (cfg.lyricsWordKaraoke && li == idx && drawWords(c, cfg, s, li, x, ty, w, inner, a * fade)) continue;
             c.text(t, x + (w - c.textWidth(t)) / 2, ty, argb(color, a255(a * fade)), cfg.lyricsShadow);
         }
+        if (credit) drawLrcRedCredit(c, x + pad, y + pad + n * slot, w - pad * 2, a, cfg.lyricsShadow);
         c.pop();
+    }
+
+    private static void drawLrcRedCredit(Canvas c, int x, int y, int w, float a, boolean shadow) {
+        String label = "Lyrics from lrc.red · https://lrc.red";
+        String shown = c.trim(label, w);
+        c.text(shown, x + (w - c.textWidth(shown)) / 2, y, argb(C_DIM, a255(a * 0.72f)), shadow);
     }
 }
