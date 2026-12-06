@@ -10,6 +10,7 @@ on:
       - "mod/**"
       - "browser-extension/**"
       - ".github/workflows/overtone-plus-youm-build.yml"
+      - "README.md"
 
 permissions:
   contents: read
