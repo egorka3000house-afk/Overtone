@@ -54,7 +54,15 @@ async function poll() {
   if (busy || document.visibilityState === "prerender") return;
   busy = true;
   try {
-    const command = await chrome.runtime.sendMessage({ type: "overtone-poll" });
+    const video = document.querySelector("video");
+    const state = video ? {
+      currentTime: Number(video.currentTime) || 0,
+      duration: Number(video.duration) || 0,
+      paused: Boolean(video.paused),
+      ended: Boolean(video.ended),
+      volume: Number(video.volume) || 0
+    } : null;
+    const command = await chrome.runtime.sendMessage({ type: "overtone-poll", state });
     await applyCommand(command);
   } catch (_) {
     // Overtone may not be running; retry quietly.
