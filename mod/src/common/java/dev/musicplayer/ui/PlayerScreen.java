@@ -478,7 +478,7 @@ public class PlayerScreen extends ModScreen {
             rowButton(lx, ry, lw - ACT_W * 2 - 4, () -> {
                 int idx = page * rows + row;
                 if (historyMode) { ctl.playHistory(idx); return; }
-                if (statsMode) { List<Track> top = ctl.statsSnapshot(); if (idx >= 0 && idx < top.size()) ctl.playFrom(top, idx); return; }
+                if (statsMode) { List<Track> statsTracks = ctl.statsSnapshot(); if (idx >= 0 && idx < statsTracks.size()) ctl.playFrom(statsTracks, idx); return; }
                 if (queueMode) { ctl.playQueued(idx); return; }
                 if (waveShown()) { ctl.playWaveIndex(idx); return; }
                 List<?> list = items();
