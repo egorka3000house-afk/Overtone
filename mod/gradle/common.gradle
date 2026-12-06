@@ -4,6 +4,12 @@ apply plugin: 'java'
 def t = new groovy.json.JsonSlurper().parse(rootProject.file('targets.json')).find { it.name == project.name }
 ext.target = t
 
+// Ship only native audio binaries for the selected desktop OS.
+def nativePlatform = providers.gradleProperty('overtone.nativePlatform').orElse('windows').get().toLowerCase()
+if (!(nativePlatform in ['windows', 'linux', 'macos'])) {
+    throw new GradleException("Unsupported overtone.nativePlatform '${nativePlatform}'. Use windows, linux or macos.")
+}
+
 configurations {
     youtubeRuntime
 }
@@ -26,7 +32,7 @@ dependencies {
 
 group = 'dev.musicplayer'
 version = "${mod_version}-mc${t.label}-${t.loader}"
-base.archivesName = 'overtone+youm'
+base.archivesName = "overtone+youm-${nativePlatform}"
 
 repositories {
     mavenCentral()
@@ -63,8 +69,16 @@ tasks.named('jar') {
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
-    // Keep only 64-bit desktop native builds. The upstream natives jar also ships
-    // ARM and 32-bit binaries that are not supported by this mod's desktop targets.
+    // Keep only the selected OS family. Other platforms' native decoders are not
+    // loaded by this installation and needlessly add tens of megabytes to every JAR.
+    if (nativePlatform == 'windows') {
+        exclude 'natives/linux-*/**', 'natives/darwin-*/**'
+    } else if (nativePlatform == 'linux') {
+        exclude 'natives/win-*/**', 'natives/darwin-*/**'
+    } else {
+        exclude 'natives/win-*/**', 'natives/linux-*/**'
+    }
+    // Keep only 64-bit desktop native builds; ARM and 32-bit binaries are unsupported.
     exclude 'natives/linux-aarch32/**'
     exclude 'natives/linux-aarch64/**'
     exclude 'natives/linux-arm/**'
