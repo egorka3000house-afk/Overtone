@@ -735,7 +735,7 @@ public class PlayerScreen extends ModScreen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    protected boolean onClick(double mouseX, double mouseY, int button, boolean doubleClick) {
         if (button == 1 && built == Mode.LOGIN && ctl.platform == Platform.YOUTUBE_MUSIC) {
             String pairing = ctl.youtubeMusicPairingCode;
             if (pairing != null) {
@@ -749,7 +749,7 @@ public class PlayerScreen extends ModScreen {
                 }
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.onClick(mouseX, mouseY, button, doubleClick);
     }
 
     @Override
