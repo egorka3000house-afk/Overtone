@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="470" viewBox="0 0 1000 470">
+<defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="#17243a"/><stop offset="1" stop-color="#293b5c"/></linearGradient></defs><rect width="1000" height="470" rx="28" fill="url(#b)"/>
+<text x="48" y="62" fill="#fff" font-family="Arial,sans-serif" font-size="30" font-weight="700">Связь Minecraft и YouTube Music</text>
+<rect x="55" y="112" width="350" height="270" rx="18" fill="#334766" stroke="#8198bd" stroke-width="2"/>
+<text x="230" y="158" fill="#fff" font-family="Arial,sans-serif" font-size="23" text-anchor="middle" font-weight="700">Minecraft · Overtone</text>
+<text x="230" y="215" fill="#dce7f8" font-family="Arial,sans-serif" font-size="18" text-anchor="middle">Выбери YouTube Music</text>
+<rect x="135" y="240" width="190" height="72" rx="12" fill="#fff"/><text x="230" y="287" fill="#17243a" font-family="Arial,sans-serif" font-size="34" text-anchor="middle" font-weight="700">482 731</text>
+<text x="230" y="348" fill="#f7cf71" font-family="Arial,sans-serif" font-size="17" text-anchor="middle">Одноразовый код</text>
+<path d="M430 245h130m-18-15 18 15-18 15" fill="none" stroke="#f3c76b" stroke-width="5" stroke-linecap="round"/>
+<rect x="595" y="112" width="350" height="270" rx="18" fill="#334766" stroke="#8198bd" stroke-width="2"/>
+<text x="770" y="158" fill="#fff" font-family="Arial,sans-serif" font-size="23" text-anchor="middle" font-weight="700">Chrome · YouTube Music</text>
+<circle cx="770" cy="228" r="45" fill="#e64b4b"/><path d="M758 205l35 23-35 23z" fill="#fff"/>
+<text x="770" y="307" fill="#dce7f8" font-family="Arial,sans-serif" font-size="18" text-anchor="middle">Открой расширение</text>
+<text x="770" y="337" fill="#dce7f8" font-family="Arial,sans-serif" font-size="18" text-anchor="middle">и введи код</text>
+<text x="500" y="430" fill="#c6d4eb" font-family="Arial,sans-serif" font-size="17" text-anchor="middle">После сопряжения оставь вкладку music.youtube.com открытой</text>
+</svg>
