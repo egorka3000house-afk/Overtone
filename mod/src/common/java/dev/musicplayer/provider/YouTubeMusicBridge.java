@@ -110,7 +110,7 @@ public final class YouTubeMusicBridge {
                     rejection = 403;
                     if (failedAttempts >= 5) pairingCode = null;
                 } else if (cookies.isBlank() || cookies.length() > 32768
-                        || !(cookies.contains("SAPISID=") || cookies.contains("__Secure-3PAPISID="))) {
+                        || !(cookies.contains("SAPISID=") || cookies.contains("__Secure-1PAPISID=") || cookies.contains("__Secure-3PAPISID="))) {
                     rejection = 400;
                 } else {
                     cookieHeader = cookies;
