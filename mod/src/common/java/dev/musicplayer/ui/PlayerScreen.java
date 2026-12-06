@@ -222,6 +222,10 @@ public class PlayerScreen extends ModScreen {
                     T.get("login.sp_hint"), ctl::loginSpotify,
                     "‹ " + T.get("btn.back"), () -> { pickerOpen = true; rebuildWidgets(); });
             tokenBox.setValue(ctl.spotify.savedClientId());
+        } else if (ctl.platform == Platform.YOUTUBE_MUSIC) {
+            int cx = px + pw / 2, w = 280;
+            btn(Kind.PRIMARY, cx - w / 2, py + 62, w, 24, T.get("login.ytm_pair"), Icon.NONE, mx -> ctl.loginYouTubeMusic());
+            btn(Kind.GHOST, cx - w / 2, py + 92, w, 20, T.get("login.ytm_cancel"), Icon.NONE, mx -> ctl.cancelYouTubeMusicPairing());
         }
         addSettingsButton();
     }
@@ -911,6 +915,20 @@ public class PlayerScreen extends ModScreen {
             center(g, T.get("login.sp_2"), cx, py + 68, PlayerTheme.TEXT_MID);
             center(g, T.get("login.sp_3"), cx, py + 80, PlayerTheme.TEXT_MID);
             center(g, T.get("login.sp_privacy"), cx, py + 198, PlayerTheme.TEXT_DIM);
+            return;
+        }
+        if (ctl.platform == Platform.YOUTUBE_MUSIC) {
+            center(g, T.get("login.ytm_title"), cx, py + 34, PlayerTheme.TEXT_MAIN);
+            center(g, T.get("login.ytm_step1"), cx, py + 48, PlayerTheme.TEXT_MID);
+            center(g, T.get("login.ytm_step2"), cx, py + 60, PlayerTheme.TEXT_MID);
+            String pairing = ctl.youtubeMusicPairingCode;
+            if (pairing != null) {
+                g.push(2.2f);
+                g.text(font, pairing, Math.round((cx - font.width(pairing) * 2.2f / 2) / 2.2f), Math.round((py + 78) / 2.2f), th.accent);
+                g.pop();
+                center(g, T.get("login.ytm_expiry"), cx, py + 108, PlayerTheme.TEXT_DIM);
+            }
+            center(g, T.get("login.ytm_privacy"), cx, py + ph - 18, PlayerTheme.TEXT_DIM);
             return;
         }
         if (ctl.platform != Platform.YANDEX) return;
