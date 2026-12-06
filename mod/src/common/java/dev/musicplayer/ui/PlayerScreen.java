@@ -226,12 +226,7 @@ public class PlayerScreen extends ModScreen {
             tokenBox.setValue(ctl.spotify.savedClientId());
         } else if (ctl.platform == Platform.YOUTUBE_MUSIC) {
             int cx = px + pw / 2, w = 280;
-            if (ctl.youtubeMusicPairingCode == null) {
-                btn(Kind.PRIMARY, cx - w / 2, py + 126, w, 24, T.get("login.ytm_pair"), Icon.NONE, mx -> ctl.loginYouTubeMusic());
-            } else {
-                // Код больше не перекрывается кнопкой запуска; отмена находится ниже области кода.
-                btn(Kind.GHOST, cx - w / 2, py + 144, w, 20, T.get("login.ytm_cancel"), Icon.NONE, mx -> ctl.cancelYouTubeMusicPairing());
-            }
+            btn(Kind.PRIMARY, cx - w / 2, py + 126, w, 24, "Открыть YouTube Music", Icon.NONE, mx -> ctl.loginYouTubeMusic());
         }
         addSettingsButton();
     }
@@ -939,17 +934,11 @@ public class PlayerScreen extends ModScreen {
             return;
         }
         if (ctl.platform == Platform.YOUTUBE_MUSIC) {
-            center(g, T.get("login.ytm_title"), cx, py + 34, PlayerTheme.TEXT_MAIN);
-            center(g, T.get("login.ytm_step1"), cx, py + 48, PlayerTheme.TEXT_MID);
-            center(g, T.get("login.ytm_step2"), cx, py + 60, PlayerTheme.TEXT_MID);
-            String pairing = ctl.youtubeMusicPairingCode;
-            if (pairing != null) {
-                g.push(2.2f);
-                g.text(font, pairing, Math.round((cx - font.width(pairing) * 2.2f / 2) / 2.2f), Math.round((py + 78) / 2.2f), th.accent);
-                g.pop();
-                center(g, T.get("login.ytm_expiry"), cx, py + 108, PlayerTheme.TEXT_DIM);
-            }
-            center(g, T.get("login.ytm_privacy"), cx, py + ph - 18, PlayerTheme.TEXT_DIM);
+            center(g, "YouTube Music", cx, py + 34, PlayerTheme.TEXT_MAIN);
+            center(g, "1. Открой music.youtube.com в Chrome.", cx, py + 50, PlayerTheme.TEXT_MID);
+            center(g, "2. В расширении Overtone нажми «Войти через Google».", cx, py + 64, PlayerTheme.TEXT_MID);
+            center(g, "Google OAuth сохраняется локально; музыка работает через Chrome.", cx, py + 82, PlayerTheme.TEXT_DIM);
+            center(g, "Cookie YouTube передаются только в локальный Overtone (127.0.0.1).", cx, py + ph - 18, PlayerTheme.TEXT_DIM);
             return;
         }
         if (ctl.platform != Platform.YANDEX) return;
