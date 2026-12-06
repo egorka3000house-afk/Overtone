@@ -8,6 +8,11 @@ configurations {
     youtubeRuntime
 }
 
+// NeoForge pins Apache HttpClient 4.5.13; keep Lavaplayer compatible with that runtime.
+configurations.configureEach {
+    resolutionStrategy.force 'org.apache.httpcomponents:httpclient:4.5.13'
+}
+
 dependencies {
     implementation 'dev.arbjerg:lavaplayer:2.2.7'
     implementation 'dev.lavalink.youtube:v2:1.18.2'
