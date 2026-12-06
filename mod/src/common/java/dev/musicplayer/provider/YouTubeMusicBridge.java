@@ -34,6 +34,7 @@ public final class YouTubeMusicBridge {
         pairingExpiresAt = System.currentTimeMillis() + 180_000L;
         failedAttempts = 0;
         cookieHeader = null;
+        COMMANDS.clear();
         HttpServer s = HttpServer.create(new InetSocketAddress("127.0.0.1", PORT), 0);
         s.createContext("/pair", YouTubeMusicBridge::pair);
         s.createContext("/status", YouTubeMusicBridge::status);
