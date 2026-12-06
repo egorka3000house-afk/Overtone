@@ -55,14 +55,22 @@ public final class YouTubeMusicProvider implements MusicProvider {
     @Override public CompletableFuture<List<Track>> search(String query) {
         String q = query == null ? "" : query.trim();
         if (q.isEmpty()) return CompletableFuture.completedFuture(List.of());
-        return Background.run(() -> tracks(api("search", "{\"query\":" + quote(q) + "}")));
+        return Background.run(() -> {
+            JsonObject payload = new JsonObject();
+            payload.addProperty("query", q);
+            return tracks(api("search", payload));
+        });
     }
 
     @Override public CompletableFuture<List<Track>> likedTracks() {
-        return Background.run(() -> tracks(api("browse", "{\"browseId\":\"FEmusic_liked_videos\"}")));
+        return Background.run(() -> {
+            JsonObject payload = new JsonObject();
+            payload.addProperty("browseId", "FEmusic_liked_videos");
+            return tracks(api("browse", payload));
+        });
     }
 
-    private JsonObject api(String endpoint, String payload) throws Exception {
+    private JsonObject api(String endpoint, JsonObject payload) throws Exception {
         String cookies = YouTubeMusicBridge.cookieHeader();
         if (cookies == null || cookies.isBlank()) throw new IOException("Connect Chrome to YouTube Music first.");
         String sapisid = cookie(cookies, "SAPISID");
@@ -80,7 +88,16 @@ public final class YouTubeMusicProvider implements MusicProvider {
         if (apiKey.isBlank()) throw new IOException("Could not read YouTube Music web API configuration. Update the Chrome companion or try again.");
         long now = System.currentTimeMillis() / 1000L;
         String auth = "SAPISIDHASH " + now + "_" + sha1(now + " " + sapisid + " https://music.youtube.com");
-        JsonObject body = JsonParser.parseString("{\"context\":{\"client\":{\"clientName\":\"WEB_REMIX\",\"clientVersion\":\"" + clientVersion + "\",\"hl\":\"en\",\"gl\":\"US\"}}," + payload.substring(1)).getAsJsonObject();
+        JsonObject client = new JsonObject();
+        client.addProperty("clientName", "WEB_REMIX");
+        client.addProperty("clientVersion", clientVersion);
+        client.addProperty("hl", "en");
+        client.addProperty("gl", "US");
+        JsonObject context = new JsonObject();
+        context.add("client", client);
+        JsonObject body = new JsonObject();
+        body.add("context", context);
+        for (Map.Entry<String, JsonElement> entry : payload.entrySet()) body.add(entry.getKey(), entry.getValue());
         SafeHttp.Reply reply = HTTP.send("POST", API + endpoint + "?key=" + apiKey + "&prettyPrint=false", Map.of(
                 "Content-Type", "application/json",
                 "Origin", "https://music.youtube.com",
@@ -111,9 +128,7 @@ public final class YouTubeMusicProvider implements MusicProvider {
         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(value.getBytes(StandardCharsets.UTF_8)));
     }
 
-    private static String quote(String s) {
-        return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ") + "\"";
-    }
+
 
     private static List<Track> tracks(JsonObject root) {
         List<Track> out = new ArrayList<>();
