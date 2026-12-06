@@ -8,6 +8,7 @@ import dev.musicplayer.model.Platform;
 import dev.musicplayer.model.Track;
 import dev.musicplayer.net.SafeHttp;
 import dev.musicplayer.util.Browser;
+import dev.musicplayer.util.T;
 
 import java.io.IOException;
 import java.net.URLEncoder;
@@ -46,7 +47,7 @@ public final class YouTubeMusicProvider implements MusicProvider {
     @Override public Platform platform() { return Platform.YOUTUBE_MUSIC; }
     @Override public boolean isLoggedIn() { return YouTubeMusicBridge.connected(); }
     @Override public String accountName() { return isLoggedIn() ? "YouTube Music (Chrome)" : ""; }
-    @Override public String likedLabel() { return "Liked songs"; }
+    @Override public String likedLabel() { return T.get("liked.favorites"); }
 
     @Override public void logout() {
         stop();
