@@ -6,7 +6,7 @@ ext.target = t
 
 group = 'dev.musicplayer'
 version = "${mod_version}-mc${t.label}-${t.loader}"
-base.archivesName = 'overtone'
+base.archivesName = 'overtone+youm'
 
 repositories {
     mavenCentral()
