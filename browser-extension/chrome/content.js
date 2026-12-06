@@ -1,5 +1,4 @@
 // Runs only on music.youtube.com. Commands are fetched from the loopback bridge.
-const BRIDGE = "http://127.0.0.1:43822/next";
 let busy = false;
 
 async function applyCommand(command) {
@@ -55,8 +54,8 @@ async function poll() {
   if (busy || document.visibilityState === "prerender") return;
   busy = true;
   try {
-    const response = await fetch(BRIDGE, { cache: "no-store" });
-    if (response.ok) await applyCommand(await response.json());
+    const command = await chrome.runtime.sendMessage({ type: "overtone-poll" });
+    await applyCommand(command);
   } catch (_) {
     // Overtone may not be running; retry quietly.
   } finally {
