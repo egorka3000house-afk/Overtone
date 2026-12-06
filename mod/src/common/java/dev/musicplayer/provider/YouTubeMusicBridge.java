@@ -39,6 +39,7 @@ public final class YouTubeMusicBridge {
         browserState = null;
         browserStateAt = 0L;
         COMMANDS.clear();
+        command("stop", null);
         HttpServer s = HttpServer.create(new InetSocketAddress("127.0.0.1", PORT), 0);
         s.createContext("/pair", YouTubeMusicBridge::pair);
         s.createContext("/status", YouTubeMusicBridge::status);
@@ -60,14 +61,19 @@ public final class YouTubeMusicBridge {
     /** In-memory only. Callers must never log or persist this value. */
     static String cookieHeader() { return cookieHeader; }
 
-    public static synchronized void disconnect() {
+    /** Clears credentials but leaves the local command endpoint alive long enough to stop browser audio. */
+    public static synchronized void clearSession() {
         cookieHeader = null;
         browserState = null;
         browserStateAt = 0L;
-        COMMANDS.clear();
         pairingCode = null;
         pairingExpiresAt = 0L;
         failedAttempts = 0;
+    }
+
+    public static synchronized void disconnect() {
+        clearSession();
+        COMMANDS.clear();
         stopServer();
     }
 
