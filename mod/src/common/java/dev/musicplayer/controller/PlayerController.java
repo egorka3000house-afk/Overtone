@@ -307,7 +307,7 @@ public final class PlayerController {
         try {
             youtubeMusicPairingCode = YouTubeMusicBridge.beginPairing();
             status = "Open the Overtone + YouTube Music extension in Chrome and enter the code.";
-            dev.musicplayer.util.Browser.open("https://music.youtube.com");
+            dev.musicplayer.util.Browser.openChrome("https://music.youtube.com");
         } catch (Exception e) {
             youtubeMusicPairingCode = null;
             status = T.get("status.login_failed", msg(e));
