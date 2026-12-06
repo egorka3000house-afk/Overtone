@@ -79,7 +79,6 @@ public final class YouTubeMusicPlayback {
             for (Client client : SOURCE.getClients()) {
                 if (!client.supportsFormatLoading()) continue;
                 http.getContext().setAttribute(Client.OAUTH_CLIENT_ATTRIBUTE, client.supportsOAuth());
-                http.getContext().setAttribute(Client.OAUTH_CLIENT_TYPE_ATTRIBUTE, client.getOauthClient());
                 try {
                     TrackFormats formats = client.loadFormats(SOURCE, http, videoId);
                     if (formats == null) continue;
