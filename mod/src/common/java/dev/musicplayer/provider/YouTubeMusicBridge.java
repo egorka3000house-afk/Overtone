@@ -63,8 +63,8 @@ public final class YouTubeMusicBridge {
         if (!cors(x)) { reply(x, 403, "{\"error\":\"extension_origin_required\"}"); return; }
         if ("OPTIONS".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 204, ""); return; }
         if (!"POST".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 405, "{}"); return; }
-        if (x.getRequestBody().readNBytes(65537).length > 65536) { reply(x, 413, "{}"); return; }
-        byte[] raw = x.getRequestBody().readAllBytes();
+        byte[] raw = x.getRequestBody().readNBytes(65537);
+        if (raw.length > 65536) { reply(x, 413, "{}"); return; }
         try {
             JsonObject body = JsonParser.parseString(new String(raw, StandardCharsets.UTF_8)).getAsJsonObject();
             String code = body.has("code") ? body.get("code").getAsString() : "";
