@@ -266,7 +266,7 @@ public final class YouTubeMusicProvider implements MusicProvider {
         JsonObject state = YouTubeMusicBridge.browserState();
         long age = System.currentTimeMillis() - YouTubeMusicBridge.browserStateAt();
         if (state == null || age > 15000L) {
-            if (age > 15000L) playing = false;
+            if (YouTubeMusicBridge.browserStateAt() > 0L && age > 15000L) playing = false;
             return false;
         }
         try {
