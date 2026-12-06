@@ -155,8 +155,8 @@ public class PlayerScreen extends ModScreen {
         btns.clear();
 
         // Имя артиста и альбом: клик принимают невидимые ванильные кнопки (добавлены первыми, чтобы ничто не перекрыло).
-        artistHit = Hit.make(() -> { if (ctl.current != null) { page = 0; queueMode = false; historyMode = false; ctl.openArtistOf(ctl.current); } });
-        albumHit = Hit.make(() -> { if (ctl.current != null) { page = 0; queueMode = false; historyMode = false; ctl.openAlbumOf(ctl.current); } });
+        artistHit = Hit.make(() -> { if (ctl.current != null) { page = 0; queueMode = false; historyMode = false; statsMode = false; ctl.openArtistOf(ctl.current); } });
+        albumHit = Hit.make(() -> { if (ctl.current != null) { page = 0; queueMode = false; historyMode = false; statsMode = false; ctl.openAlbumOf(ctl.current); } });
         addWidget(artistHit);
         addWidget(albumHit);
 
@@ -263,7 +263,7 @@ public class PlayerScreen extends ModScreen {
         pickerOpen = false;
         linkOpen = false;
         page = 0;
-        queueMode = false; historyMode = false;
+        queueMode = false; historyMode = false; statsMode = false;
         addAccountMode = false;
         ctl.selectPlatform(pl);
         rebuildWidgets();
@@ -350,7 +350,7 @@ public class PlayerScreen extends ModScreen {
         if (built == Mode.MAIN && ap != null && (ap.platform().needsLogin || scLinked)) {
             String out = T.get("player.logout");
             int ow = font.width(out) + 16;
-            btn(Kind.GHOST, px + pw - 12 - headerButtonsW - 4 - ow, py + 5, ow, 16, out, Icon.NONE, mx -> { page = 0; queueMode = false; historyMode = false; addAccountMode = false; ctl.logout(); });
+            btn(Kind.GHOST, px + pw - 12 - headerButtonsW - 4 - ow, py + 5, ow, 16, out, Icon.NONE, mx -> { page = 0; queueMode = false; historyMode = false; statsMode = false; addAccountMode = false; ctl.logout(); });
             headerButtonsW += 4 + ow;
         }
         if (built == Mode.MAIN && ShareClient.I.available()) {
@@ -429,19 +429,19 @@ public class PlayerScreen extends ModScreen {
         addRenderableWidget(searchBox);
         btn(Kind.PRIMARY, lx + lw - sbW, py + 34, sbW, 18, T.get("player.find"), Icon.NONE, mx -> doSearch());
         int qW = 62, hW = 56;
-        btn(Kind.GHOST, lx, py + 56, lw - qW - hW - 8, 18, ap.likedLabel(), likes ? Icon.HEART : Icon.NONE, mx -> { page = 0; queueMode = false; historyMode = false; ctl.loadLiked(); });
+        btn(Kind.GHOST, lx, py + 56, lw - qW - hW - 8, 18, ap.likedLabel(), likes ? Icon.HEART : Icon.NONE, mx -> { page = 0; queueMode = false; historyMode = false; statsMode = false; ctl.loadLiked(); });
         Btn hist = btn(Kind.GHOST, lx + lw - qW - hW - 4, py + 56, hW, 18,
                 T.get(statsMode ? "player.stats" : "player.history"), Icon.NONE, mx -> {
                     page = 0; queueMode = false;
                     if (!historyMode && !statsMode) historyMode = true;
-                    else if (historyMode) { historyMode = false; statsMode = true; }
+                    else if (historyMode) { historyMode = false; statsMode = false; statsMode = true; }
                     else statsMode = false;
                 });
         hist.on = () -> historyMode || statsMode;
         btn(Kind.GHOST, lx + lw - qW, py + 56, qW, 18, T.get("player.queue"), Icon.QUEUE, mx -> { page = 0; queueMode = !queueMode; historyMode = false; statsMode = false; });
 
         if (ctl.platform == Platform.YANDEX) {
-            btn(Kind.WAVE, lx, py + 78, lw, 22, "", Icon.WAVE, mx -> { page = 0; queueMode = false; historyMode = false; ctl.toggleWave(); });
+            btn(Kind.WAVE, lx, py + 78, lw, 22, "", Icon.WAVE, mx -> { page = 0; queueMode = false; historyMode = false; statsMode = false; ctl.toggleWave(); });
         } else if (ctl.platform == Platform.SOUNDCLOUD) {
             buildSoundCloudAccountButtons(lx, lw);
         } else if (ctl.platform == Platform.LOCAL) {
@@ -661,8 +661,8 @@ public class PlayerScreen extends ModScreen {
         mouseY = (int) ey;
         snow.press(true);   // любая кнопка: в некоторых версиях левая приходит под другим номером
         if (built == Mode.MAIN && ctl.current != null) {
-            if (hit(mouseX, mouseY, artistRect[0], artistRect[1], artistRect[2], artistRect[3])) { page = 0; queueMode = false; historyMode = false; ctl.openArtistOf(ctl.current); return true; }
-            if (hit(mouseX, mouseY, albumRect[0], albumRect[1], albumRect[2], albumRect[3])) { page = 0; queueMode = false; historyMode = false; ctl.openAlbumOf(ctl.current); return true; }
+            if (hit(mouseX, mouseY, artistRect[0], artistRect[1], artistRect[2], artistRect[3])) { page = 0; queueMode = false; historyMode = false; statsMode = false; ctl.openArtistOf(ctl.current); return true; }
+            if (hit(mouseX, mouseY, albumRect[0], albumRect[1], albumRect[2], albumRect[3])) { page = 0; queueMode = false; historyMode = false; statsMode = false; ctl.openAlbumOf(ctl.current); return true; }
         }
         return super.onClick(ex, ey, button, doubleClick);
     }
@@ -1159,7 +1159,7 @@ public class PlayerScreen extends ModScreen {
             String subtitle = nz(t.artist());
             if (statsMode) {
                 SessionState.PlayStatData stat = ctl.statFor(t);
-                if (stat != null) subtitle = stat.plays + " plays · " + fmt(stat.listenedMs);
+                if (stat != null) subtitle = T.get("player.plays", stat.plays) + " · " + fmt(stat.listenedMs);
             }
             g.text(font, font.plainSubstrByWidth(subtitle, tw), tx, y + 3 + font.lineHeight,
                     PlayerTheme.TEXT_DIM);
