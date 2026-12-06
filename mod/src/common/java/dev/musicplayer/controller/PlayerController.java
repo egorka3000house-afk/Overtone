@@ -174,7 +174,7 @@ public final class PlayerController {
         long elapsed = Math.max(0, Math.min(2000, (nowNs - statsTickNs) / 1_000_000));
         statsTickNs = nowNs;
         Track playing = current;
-        if (playing != null && !idle && !ShareClient.I.localPaused() && elapsed > 0) {
+        if (playing != null && !idle && engine().isPlaying() && !ShareClient.I.localPaused() && elapsed > 0) {
             SessionState.PlayStatData stat = playStats.get(statKey(playing));
             if (stat != null) {
                 stat.listenedMs += elapsed;
