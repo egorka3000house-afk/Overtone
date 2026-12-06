@@ -75,7 +75,15 @@ public final class YouTubeMusicProvider implements MusicProvider {
         String cookies = YouTubeMusicBridge.cookieHeader();
         if (cookies == null || cookies.isBlank()) throw new IOException("Connect Chrome to YouTube Music first.");
         String sapisid = cookie(cookies, "SAPISID");
-        if (sapisid == null) sapisid = cookie(cookies, "__Secure-3PAPISID");
+        String authHeader = "SAPISIDHASH";
+        if (sapisid == null) {
+            sapisid = cookie(cookies, "__Secure-1PAPISID");
+            authHeader = "SAPISID1PHASH";
+        }
+        if (sapisid == null) {
+            sapisid = cookie(cookies, "__Secure-3PAPISID");
+            authHeader = "SAPISID3PHASH";
+        }
         if (sapisid == null) throw new IOException("YouTube Music session cookie is missing. Reconnect Chrome.");
         Map<String, String> headers = Map.of(
                 "Cookie", cookies,
@@ -88,7 +96,7 @@ public final class YouTubeMusicProvider implements MusicProvider {
         if (clientVersion.isBlank()) clientVersion = FALLBACK_CLIENT_VERSION;
         if (apiKey.isBlank()) throw new IOException("Could not read YouTube Music web API configuration. Update the Chrome companion or try again.");
         long now = System.currentTimeMillis() / 1000L;
-        String auth = "SAPISIDHASH " + now + "_" + sha1(now + " " + sapisid + " https://music.youtube.com");
+        String auth = authHeader + " " + now + "_" + sha1(now + " " + sapisid + " https://music.youtube.com");
         JsonObject client = new JsonObject();
         client.addProperty("clientName", "WEB_REMIX");
         client.addProperty("clientVersion", clientVersion);
