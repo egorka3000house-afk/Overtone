@@ -1,0 +1,116 @@
+package dev.musicplayer.provider;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.concurrent.Executors;
+
+/**
+ * Loopback-only pairing bridge for the optional Chrome companion extension.
+ * YouTube session cookies are kept in memory and are never written to disk or sent remotely.
+ */
+public final class YouTubeMusicBridge {
+    public static final int PORT = 43822;
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private static volatile HttpServer server;
+    private static volatile String pairingCode;
+    private static volatile String cookieHeader;
+
+    private YouTubeMusicBridge() {}
+
+    public static synchronized String beginPairing() throws IOException {
+        stopServer();
+        pairingCode = String.format("%06d", RANDOM.nextInt(1_000_000));
+        cookieHeader = null;
+        HttpServer s = HttpServer.create(new InetSocketAddress("127.0.0.1", PORT), 0);
+        s.createContext("/pair", YouTubeMusicBridge::pair);
+        s.createContext("/status", YouTubeMusicBridge::status);
+        s.createContext("/disconnect", YouTubeMusicBridge::disconnect);
+        s.setExecutor(Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "overtone-youm-bridge");
+            t.setDaemon(true);
+            return t;
+        }));
+        s.start();
+        server = s;
+        return pairingCode;
+    }
+
+    public static boolean connected() { return cookieHeader != null && !cookieHeader.isBlank(); }
+
+    /** In-memory only. Callers must never log or persist this value. */
+    static String cookieHeader() { return cookieHeader; }
+
+    public static synchronized void disconnect() {
+        cookieHeader = null;
+        pairingCode = null;
+        stopServer();
+    }
+
+    private static synchronized void stopServer() {
+        HttpServer s = server;
+        server = null;
+        if (s != null) s.stop(0);
+    }
+
+    private static void pair(HttpExchange x) throws IOException {
+        if (!cors(x)) { reply(x, 403, "{\"error\":\"extension_origin_required\"}"); return; }
+        if ("OPTIONS".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 204, ""); return; }
+        if (!"POST".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 405, "{}"); return; }
+        if (x.getRequestBody().readNBytes(65537).length > 65536) { reply(x, 413, "{}"); return; }
+        byte[] raw = x.getRequestBody().readAllBytes();
+        try {
+            JsonObject body = JsonParser.parseString(new String(raw, StandardCharsets.UTF_8)).getAsJsonObject();
+            String code = body.has("code") ? body.get("code").getAsString() : "";
+            String cookies = body.has("cookies") ? body.get("cookies").getAsString() : "";
+            synchronized (YouTubeMusicBridge.class) {
+                if (pairingCode == null || !pairingCode.equals(code)) { reply(x, 403, "{\"error\":\"invalid_pairing_code\"}"); return; }
+                if (cookies.isBlank() || cookies.length() > 32768 || !(cookies.contains("SAPISID=") || cookies.contains("__Secure-3PAPISID="))) {
+                    reply(x, 400, "{\"error\":\"youtube_music_session_cookie_missing\"}"); return;
+                }
+                cookieHeader = cookies;
+                pairingCode = null; // one-time pairing code
+            }
+            reply(x, 200, "{\"ok\":true}");
+        } catch (Exception e) {
+            reply(x, 400, "{\"error\":\"invalid_request\"}");
+        }
+    }
+
+    private static void status(HttpExchange x) throws IOException {
+        if (!cors(x)) { reply(x, 403, "{}"); return; }
+        reply(x, 200, connected() ? "{\"connected\":true}" : "{\"connected\":false}");
+    }
+
+    private static void disconnect(HttpExchange x) throws IOException {
+        if (!cors(x)) { reply(x, 403, "{}"); return; }
+        disconnect();
+        reply(x, 200, "{\"ok\":true}");
+    }
+
+    private static boolean cors(HttpExchange x) {
+        String origin = x.getRequestHeaders().getFirst("Origin");
+        if (origin == null || !origin.startsWith("chrome-extension://")) return false;
+        x.getResponseHeaders().set("Access-Control-Allow-Origin", origin);
+        x.getResponseHeaders().set("Vary", "Origin");
+        x.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+        x.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type");
+        x.getResponseHeaders().set("Access-Control-Max-Age", "60");
+        return true;
+    }
+
+    private static void reply(HttpExchange x, int status, String body) throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        if (status == 204) { x.sendResponseHeaders(status, -1); x.close(); return; }
+        x.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
+        x.getResponseHeaders().set("Cache-Control", "no-store");
+        x.sendResponseHeaders(status, bytes.length);
+        try (var out = x.getResponseBody()) { out.write(bytes); }
+    }
+}
