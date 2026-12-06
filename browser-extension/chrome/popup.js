@@ -1,52 +1,57 @@
 const status = document.getElementById("status");
 const button = document.getElementById("connect");
-const codeInput = document.getElementById("code");
+const captureButton = document.getElementById("capture");
 
-// Передаём только необходимые YouTube auth-cookie, не весь набор cookies браузера.
 const AUTH_COOKIE_NAMES = new Set(["SAPISID", "__Secure-1PAPISID", "__Secure-3PAPISID"]);
+const BRIDGE = "http://127.0.0.1:43822";
 
 function explainError(error) {
   const messages = {
-    invalid_or_expired_pairing_code: "Код неверный или устарел. Создай новый код в Overtone и попробуй снова.",
-    youtube_music_session_cookie_missing: "Не найдена сессия YouTube Music. Открой music.youtube.com и войди в аккаунт.",
-    extension_origin_required: "Запрос отклонён. Переустанови официальное расширение Overtone."
+    extension_origin_required: "Запрос отклонён. Переустанови официальное расширение Overtone.",
+    google_sign_in_required: "Сначала выполни вход Google через кнопку выше.",
+    youtube_music_session_cookie_missing: "Google-вход выполнен, но cookie YouTube пока нет. Открой или обнови music.youtube.com в этом же профиле Chrome и повтори подключение."
   };
-  return messages[error?.message] || error?.message || "Не удалось подключиться. Убедись, что Overtone открыт и ожидает подключения.";
+  return messages[error?.message] || error?.message || "Не удалось подключиться. Убедись, что Overtone запущен и открыт экран YouTube Music.";
 }
 
-codeInput.addEventListener("input", () => {
-  codeInput.value = codeInput.value.replace(/[^0-9]/g, "").slice(0, 6);
-});
+async function requestJson(path, options = {}) {
+  const response = await fetch(BRIDGE + path, { cache: "no-store", ...options });
+  let result = {};
+  try { result = await response.json(); } catch (_) {}
+  if (!response.ok) throw new Error(result.error || "Локальное соединение с Overtone недоступно.");
+  return result;
+}
+
+async function connectChromeSession() {
+  status.textContent = "Проверяем сессию YouTube Music в Chrome…";
+  const cookies = await chrome.cookies.getAll({ url: "https://music.youtube.com/" });
+  const cookieHeader = cookies
+    .filter(cookie => AUTH_COOKIE_NAMES.has(cookie.name))
+    .filter(cookie => !cookie.expirationDate || cookie.expirationDate * 1000 > Date.now())
+    .map(cookie => cookie.name + "=" + cookie.value)
+    .join("; ");
+  if (!cookieHeader) {
+    throw new Error("Google-вход выполнен, но cookie YouTube пока нет. Открой или обнови music.youtube.com в этом же профиле Chrome и повтори подключение.");
+  }
+  const result = await requestJson("/session", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ cookies: cookieHeader })
+  });
+  if (!result.ok) throw new Error("Не удалось передать сессию в Overtone.");
+  status.textContent = "Готово! YouTube Music подключён к Overtone.";
+}
 
 button.addEventListener("click", async () => {
-  const code = codeInput.value.trim();
-  if (!/^\d{6}$/.test(code)) {
-    status.textContent = "Введи шестизначный код, показанный в Overtone.";
-    codeInput.focus();
-    return;
-  }
   button.disabled = true;
-  status.textContent = "Проверяем вход в YouTube Music…";
+  status.textContent = "Открываем безопасный вход Google…";
   try {
-    const cookies = await chrome.cookies.getAll({ url: "https://music.youtube.com/" });
-    const cookieHeader = cookies
-      .filter(c => AUTH_COOKIE_NAMES.has(c.name))
-      .filter(c => !c.expirationDate || c.expirationDate * 1000 > Date.now())
-      .map(c => c.name + "=" + c.value)
-      .join("; ");
-    if (!cookieHeader) {
-      throw new Error("Сессия YouTube Music не найдена. Сначала войди на music.youtube.com в этом профиле Chrome.");
+    const result = await requestJson("/oauth/start", { method: "POST" });
+    if (!result.authenticated) {
+      status.textContent = "Заверши вход в открывшейся вкладке Google. Затем снова открой это расширение и нажми кнопку подключения.";
+      return;
     }
-    const response = await fetch("http://127.0.0.1:43822/pair", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code, cookies: cookieHeader })
-    });
-    let result = {};
-    try { result = await response.json(); } catch (_) {}
-    if (!response.ok || !result.ok) throw new Error(result.error || "Не удалось выполнить привязку.");
-    status.textContent = "Готово! YouTube Music подключён к Overtone.";
-    codeInput.value = "";
+    await connectChromeSession();
   } catch (error) {
     status.textContent = explainError(error);
   } finally {
@@ -54,8 +59,7 @@ button.addEventListener("click", async () => {
   }
 });
 
-document.getElementById("capture").addEventListener("click", async () => {
-  const captureButton = document.getElementById("capture");
+captureButton.addEventListener("click", async () => {
   captureButton.disabled = true;
   status.textContent = "Запускаем передачу звука…";
   try {
