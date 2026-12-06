@@ -58,6 +58,7 @@
   "overtone.btn.clear_cache": "Очистить кэш (%s МБ)",
   "overtone.tab.widget": "Виджет",
   "overtone.tab.lyrics": "Текст песни",
+  "overtone.section.lyrics_sources": "ИСТОЧНИКИ ТЕКСТОВ",
   "overtone.tab.world": "В мире",
   "overtone.tab.volume": "Громкость",
   "overtone.tab.player": "Плеер",
