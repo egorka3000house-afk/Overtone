@@ -30,3 +30,17 @@ jobs:
       - name: Build all Fabric and NeoForge targets
         working-directory: mod
         run: ./gradlew --no-daemon buildAll
+      - name: Package build ZIP
+        shell: bash
+        run: |
+          test -d mod/dist
+          find mod/dist -type f -name '*.jar' -print -quit | grep -q .
+          cd mod
+          zip -r ../overtone-build.zip dist
+      - name: Upload build ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: overtone-build
+          path: overtone-build.zip
+          if-no-files-found: error
+          retention-days: 30
