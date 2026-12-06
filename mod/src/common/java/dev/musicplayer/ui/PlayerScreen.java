@@ -469,13 +469,24 @@ public class PlayerScreen extends ModScreen {
             }
             top += ((tabs.size() + cols - 1) / cols) * 18 + 2;
         }
+        if (queueMode) {
+            String clearLabel = T.get("player.queue_clear");
+            Btn clear = btn(Kind.GHOST, lx, top, lw, 16, clearLabel, Icon.NONE, mx -> {
+                ctl.clearQueue();
+                page = 0;
+            });
+            clear.visible = () -> !ctl.queueSnapshot().isEmpty();
+            top += 20;
+        }
         listTop = top;
         int listBottom = py + ph - 34;
         rows = Math.max(1, (listBottom - listTop) / ROW_H);
         for (int i = 0; i < rows; i++) {
             final int row = i;
             int ry = listTop + i * ROW_H;
-            rowButton(lx, ry, lw - ACT_W * 2 - 4, () -> {
+            int actionCount = queueMode ? 3 : 2;
+            int actionWidth = ACT_W * actionCount + 2 * (actionCount - 1);
+            rowButton(lx, ry, lw - actionWidth - 4, () -> {
                 int idx = page * rows + row;
                 if (historyMode) { ctl.playHistory(idx); return; }
                 if (statsMode) { List<Track> statsTracks = ctl.statsSnapshot(); if (idx >= 0 && idx < statsTracks.size()) ctl.playFrom(statsTracks, idx); return; }
@@ -493,16 +504,20 @@ public class PlayerScreen extends ModScreen {
                     ctl.playFrom(source, idx);
                 }
             });
-            rowButton(lx + lw - ACT_W * 2 - 2, ry, ACT_W, () -> {
-                int idx = page * rows + row;
-                if (queueMode) ctl.queueMoveUp(idx);
-                else if (trackAt(idx) != null) ctl.addToQueue(trackAt(idx));
-            });
-            rowButton(lx + lw - ACT_W, ry, ACT_W, () -> {
-                int idx = page * rows + row;
-                if (queueMode) ctl.queueRemove(idx);
-                else if (trackAt(idx) != null) ctl.playNext(trackAt(idx));
-            });
+            if (queueMode) {
+                rowButton(lx + lw - ACT_W * 3 - 4, ry, ACT_W, () -> ctl.queueMoveUp(page * rows + row));
+                rowButton(lx + lw - ACT_W * 2 - 2, ry, ACT_W, () -> ctl.queueMoveDown(page * rows + row));
+                rowButton(lx + lw - ACT_W, ry, ACT_W, () -> ctl.queueRemove(page * rows + row));
+            } else {
+                rowButton(lx + lw - ACT_W * 2 - 2, ry, ACT_W, () -> {
+                    int idx = page * rows + row;
+                    if (trackAt(idx) != null) ctl.addToQueue(trackAt(idx));
+                });
+                rowButton(lx + lw - ACT_W, ry, ACT_W, () -> {
+                    int idx = page * rows + row;
+                    if (trackAt(idx) != null) ctl.playNext(trackAt(idx));
+                });
+            }
         }
         Btn prevPage = btn(Kind.GHOST, lx, py + ph - 28, 34, 18, "", Icon.LEFT, mx -> page = Math.max(0, page - 1));
         prevPage.enabled = () -> page > 0;
@@ -1133,7 +1148,9 @@ public class PlayerScreen extends ModScreen {
         page = Math.max(0, Math.min(page, maxPage()));
         Track cur = ctl.current;
         String curId = cur == null ? null : cur.id();
-        int textW = lw - 18 - ACT_W * 2;
+        int actionCount = queueMode ? 3 : 2;
+        int actionWidth = ACT_W * actionCount + 2 * (actionCount - 1);
+        int textW = lw - 18 - actionWidth;
         for (int i = 0; i < rows; i++) {
             int idx = page * rows + i;
             if (idx >= res.size()) break;
@@ -1166,14 +1183,13 @@ public class PlayerScreen extends ModScreen {
             if (!hov && !isCur && ctl.provider(t).isCached(t.id()))
                 PlayerTheme.circle(g, lx + lw - ACT_W - 4, y + (ROW_H - 2) / 2, 2, PlayerTheme.argb(th.accentRgb, 150));
             if (hov || isCur) {
-                String a1 = queueMode ? "^" : "+", a2 = queueMode ? "x" : ">";
-                int ax1 = lx + lw - ACT_W * 2 - 2, ax2 = lx + lw - ACT_W;
-                boolean h1 = mouseX >= ax1 && mouseX < ax1 + ACT_W && mouseY >= y && mouseY < y + ROW_H - 2;
-                boolean h2 = mouseX >= ax2 && mouseX < ax2 + ACT_W && mouseY >= y && mouseY < y + ROW_H - 2;
-                PlayerTheme.rrect(g, ax1 + 1, y + 3, ACT_W - 2, ROW_H - 8, 3, h1 ? th.accent : th.trackBg);
-                PlayerTheme.rrect(g, ax2 + 1, y + 3, ACT_W - 2, ROW_H - 8, 3, h2 ? th.accent : th.trackBg);
-                center(g, a1, ax1 + ACT_W / 2, y + (ROW_H - 2 - font.lineHeight) / 2 + 1, PlayerTheme.TEXT_MAIN);
-                center(g, a2, ax2 + ACT_W / 2, y + (ROW_H - 2 - font.lineHeight) / 2 + 1, PlayerTheme.TEXT_MAIN);
+                String[] actions = queueMode ? new String[]{"↑", "↓", "×"} : new String[]{"+", ">"};
+                for (int a = 0; a < actions.length; a++) {
+                    int ax = lx + lw - ACT_W * (actions.length - a) - 2 * (actions.length - a - 1);
+                    boolean active = mouseX >= ax && mouseX < ax + ACT_W && mouseY >= y && mouseY < y + ROW_H - 2;
+                    PlayerTheme.rrect(g, ax + 1, y + 3, ACT_W - 2, ROW_H - 8, 3, active ? th.accent : th.trackBg);
+                    center(g, actions[a], ax + ACT_W / 2, y + (ROW_H - 2 - font.lineHeight) / 2 + 1, PlayerTheme.TEXT_MAIN);
+                }
             }
         }
     }
