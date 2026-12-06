@@ -34,6 +34,6 @@ The pairing code expires after three minutes and is disabled after five incorrec
 ## Known limitations
 
 - YouTube Music has no supported public API for third-party full-track streaming. This integration controls the user's browser tab instead of decoding audio inside Minecraft.
-- Keep the signed-in YouTube Music tab open while using the provider. The companion reports the browser's current playback state to Overtone; manually changing playback in Chrome is reflected on the next poll.
+- Keep the signed-in YouTube Music tab open while using the provider. The companion reports the browser's play/pause state and position to Overtone. Selecting a different song directly in Chrome does not update Overtone's displayed track metadata.
 - YouTube's private web API and page structure can change. If search or liked songs stop working after a YouTube update, the provider may need an update.
 - This is an unpacked developer extension, not a Chrome Web Store release.
