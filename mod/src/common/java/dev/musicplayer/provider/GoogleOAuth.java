@@ -221,8 +221,8 @@ public final class GoogleOAuth {
         try {
             Files.setPosixFilePermissions(file, Set.of(
                     PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE));
-        } catch (UnsupportedOperationException ignored) {
-            // Windows ACLs are managed by the operating system.
+        } catch (Exception ignored) {
+            // File permission hardening is best-effort on non-POSIX filesystems.
         }
     }
 
