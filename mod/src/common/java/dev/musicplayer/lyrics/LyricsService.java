@@ -95,7 +95,7 @@ public final class LyricsService {
             synced.add(amll);
             names.put(amll, "AMLL");
         }
-        if (online && c.lrcRedContactEmail != null && !c.lrcRedContactEmail.isBlank()) {
+        if (online && c.lrcRedLyrics && c.lrcRedContactEmail != null && !c.lrcRedContactEmail.isBlank()) {
             CompletableFuture<List<LyricLine>> lrcRed = guard(LrcRedClient.fetch(t), SOURCE_TIMEOUT_SECONDS);
             synced.add(lrcRed);
             names.put(lrcRed, "lrc.red");
@@ -105,7 +105,7 @@ public final class LyricsService {
             synced.add(musixmatch);
             names.put(musixmatch, "Musixmatch");
         }
-        CompletableFuture<List<LyricLine>> lrclibRaw = online ? LrcLibClient.fetch(t) : done(List.of());
+        CompletableFuture<List<LyricLine>> lrclibRaw = online && c.lrclibLyrics ? LrcLibClient.fetch(t) : done(List.of());
         CompletableFuture<List<LyricLine>> lrclib = guard(lrclibRaw, LRCLIB_TIMEOUT_SECONDS);
         synced.add(lrclib);
         names.put(lrclib, "LRCLIB");
