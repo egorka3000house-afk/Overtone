@@ -10,6 +10,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
@@ -20,6 +21,7 @@ public final class YouTubeMusicBridge {
     public static final int PORT = 43822;
     private static final SecureRandom RANDOM = new SecureRandom();
     private static volatile HttpServer server;
+    private static volatile ExecutorService executor;
     private static volatile String pairingCode;
     private static volatile long pairingExpiresAt;
     private static volatile int failedAttempts;
@@ -46,13 +48,15 @@ public final class YouTubeMusicBridge {
         s.createContext("/disconnect", YouTubeMusicBridge::disconnect);
         s.createContext("/next", YouTubeMusicBridge::next);
         s.createContext("/state", YouTubeMusicBridge::state);
-        s.setExecutor(Executors.newSingleThreadExecutor(r -> {
+        ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "overtone-youm-bridge");
             t.setDaemon(true);
             return t;
-        }));
+        });
+        s.setExecutor(worker);
         s.start();
         server = s;
+        executor = worker;
         return pairingCode;
     }
 
@@ -79,8 +83,11 @@ public final class YouTubeMusicBridge {
 
     private static synchronized void stopServer() {
         HttpServer s = server;
+        ExecutorService worker = executor;
         server = null;
+        executor = null;
         if (s != null) s.stop(0);
+        if (worker != null) worker.shutdownNow();
     }
 
     private static void pair(HttpExchange x) throws IOException {
