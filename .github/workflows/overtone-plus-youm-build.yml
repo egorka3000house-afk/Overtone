@@ -60,7 +60,7 @@ jobs:
           cache-cleanup: on-success
       - name: Build every supported loader and Minecraft version
         working-directory: mod
-        run: bash ./gradlew --parallel buildAll
+        run: bash ./gradlew cleanDist && bash ./gradlew --parallel buildAll
       - name: Upload mod JARs
         uses: actions/upload-artifact@v4
         with:
