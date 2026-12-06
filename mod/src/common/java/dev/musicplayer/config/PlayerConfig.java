@@ -134,7 +134,7 @@ public final class PlayerConfig {
         if (waveAccent == null) waveAccent = d.waveAccent;
         if (customAccent < 0 || customAccent > 0xFFFFFF) customAccent = -1;
         if (audioDevice == null) audioDevice = "";
-        if (lrcRedContactEmail == null) lrcRedContactEmail = "";
+        if (lrcRedContactEmail == null || lrcRedContactEmail.isBlank()) lrcRedContactEmail = "egorka3000house@gmail.com";
         if (musixmatchApiKey == null) musixmatchApiKey = "";
         if (windowAnim == null) windowAnim = d.windowAnim;
         if (snowMode == null) snowMode = SnowMode.SEASON;
