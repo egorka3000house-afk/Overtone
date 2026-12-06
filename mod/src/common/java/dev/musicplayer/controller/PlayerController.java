@@ -672,6 +672,14 @@ public final class PlayerController {
         refreshPrefetch();
     }
 
+    public synchronized void queueMoveDown(int i) {
+        if (i < 0 || i >= userQueue.size() - 1) return;
+        Track t = userQueue.remove(i);
+        userQueue.add(i + 1, t);
+        persist();
+        refreshPrefetch();
+    }
+
     public void playQueued(int i) {
         if (i < 0 || i >= userQueue.size() || lockedByShare()) return;
         Track t = userQueue.remove(i);
