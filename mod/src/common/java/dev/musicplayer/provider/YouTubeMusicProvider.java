@@ -150,6 +150,10 @@ public final class YouTubeMusicProvider implements MusicProvider {
         if (o.has("text") && o.get("text").isJsonPrimitive()) return o.get("text").getAsString();
         if (o.has("runs")) return text(o.get("runs"));
         if (o.has("simpleText")) return text(o.get("simpleText"));
+        for (Map.Entry<String, JsonElement> entry : o.entrySet()) {
+            String nested = text(entry.getValue());
+            if (!nested.isBlank()) return nested;
+        }
         return "";
     }
 
