@@ -303,6 +303,8 @@
   "overtone.player.queue_empty": "Очередь пуста",
   "overtone.player.queue_hint": "«+» у трека — в очередь",
   "overtone.player.history": "История",
+  "overtone.player.stats": "Топ",
+  "overtone.player.stats_empty": "Пока нет статистики прослушивания",
   "overtone.player.history_empty": "Пока ничего не играло",
   "overtone.player.no_files": "Файлов пока нет",
   "overtone.player.tracks_here": "Здесь появятся треки",
