@@ -39,15 +39,22 @@ final class TrackMatch {
         for (Query q : queries(t)) {
             if (!titleOk(foundTitle, q.title())) continue;
             if (artistOk(foundArtist, q.artist())) return Level.FULL;
-            if (norm(cleanTitle(foundTitle)).equals(norm(cleanTitle(q.title())))) best = Level.LOOSE;
+            // Короткие названия вроде «Дом», «Run», «One» слишком распространены:
+            // без подтверждённого исполнителя они никогда не считаются совпадением.
+            if (isSpecificTitle(q.title())
+                    && norm(cleanTitle(foundTitle)).equals(norm(cleanTitle(q.title())))) best = Level.LOOSE;
         }
         return best;
     }
 
-    /** Допустимая разница длительностей, с. У LOOSE строже, потому что исполнителю уже не верим. */
+    /**
+     * Не принимаем вариант без длительности: для коротких/частых названий это единственный
+     * независимый способ отличить одноимённые записи и разные версии песни.
+     */
     static boolean durationFits(double diff, double max, Level level) {
-        if (level == Level.LOOSE) return !Double.isNaN(diff) && diff <= Math.min(max, 3);
-        return Double.isNaN(diff) || diff <= max;
+        if (!Double.isFinite(diff)) return false;
+        if (level == Level.LOOSE) return diff <= Math.min(max, 2);
+        return diff <= max;
     }
 
     static double durationDiff(double foundSeconds, Track t) {
@@ -69,7 +76,16 @@ final class TrackMatch {
     }
 
     static boolean titleOk(String found, String wanted) {
-        return similar(norm(cleanTitle(found)), norm(cleanTitle(wanted))) || similar(norm(found), norm(wanted));
+        String f = norm(cleanTitle(found)), w = norm(cleanTitle(wanted));
+        if (f.isEmpty() || w.isEmpty()) return false;
+        // Для коротких названий только точное совпадение: «Дом» не должен совпасть с «Домой».
+        if (!isSpecificTitle(wanted)) return f.equals(w);
+        return similar(f, w) || similar(norm(found), norm(wanted));
+    }
+
+    private static boolean isSpecificTitle(String title) {
+        String n = norm(cleanTitle(title));
+        return n.codePointCount(0, n.length()) >= 5;
     }
 
     /** Совпадает хотя бы один из исполнителей трека (в списке «A, B & C»). */
@@ -88,7 +104,9 @@ final class TrackMatch {
         if (a.isEmpty() || b.isEmpty()) return false;
         if (a.equals(b)) return true;
         String shorter = a.length() <= b.length() ? a : b, longer = shorter == a ? b : a;
-        return longer.contains(shorter) && shorter.length() * 2 >= longer.length();
+        // Не допускаем совпадения по короткому фрагменту в названии или имени исполнителя.
+        return shorter.codePointCount(0, shorter.length()) >= 5
+                && longer.contains(shorter) && shorter.length() * 2 >= longer.length();
     }
 
     private static boolean hasCyrillic(String s) {
