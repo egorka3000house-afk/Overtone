@@ -434,7 +434,7 @@ public class PlayerScreen extends ModScreen {
                 T.get(statsMode ? "player.stats" : "player.history"), Icon.NONE, mx -> {
                     page = 0; queueMode = false;
                     if (!historyMode && !statsMode) historyMode = true;
-                    else if (historyMode) { historyMode = false; statsMode = false; statsMode = true; }
+                    else if (historyMode) { historyMode = false; statsMode = true; }
                     else statsMode = false;
                 });
         hist.on = () -> historyMode || statsMode;
