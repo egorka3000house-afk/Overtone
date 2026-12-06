@@ -54,7 +54,7 @@ public final class PlayerConfig {
     public boolean kugouLyrics = false;
 
     /** lrc.red: нужен контактный email для обязательного User-Agent и ссылка-атрибуция в интерфейсе. */
-    public String lrcRedContactEmail = "egorka3000house@gmail.com";
+    public String lrcRedContactEmail = "overtone3000@mail.ru";
 
     /** Musixmatch: включать только с API-планом, разрешающим полные тексты в стороннем приложении. */
     public boolean musixmatchLyrics = false;
@@ -134,7 +134,7 @@ public final class PlayerConfig {
         if (waveAccent == null) waveAccent = d.waveAccent;
         if (customAccent < 0 || customAccent > 0xFFFFFF) customAccent = -1;
         if (audioDevice == null) audioDevice = "";
-        if (lrcRedContactEmail == null || lrcRedContactEmail.isBlank()) lrcRedContactEmail = "egorka3000house@gmail.com";
+        if (lrcRedContactEmail == null || lrcRedContactEmail.isBlank()) lrcRedContactEmail = "overtone3000@mail.ru";
         if (musixmatchApiKey == null) musixmatchApiKey = "";
         if (windowAnim == null) windowAnim = d.windowAnim;
         if (snowMode == null) snowMode = SnowMode.SEASON;
