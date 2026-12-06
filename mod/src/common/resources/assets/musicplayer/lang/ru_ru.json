@@ -567,7 +567,7 @@
   "overtone.err.sp_not_started": "Spotify не начал играть: открой приложение Spotify (перезапусти, если зависло) и нажми плей ещё раз",
   "overtone.err.sp_stuck": "Spotify на устройстве «%s» не заиграл. Запусти любой трек прямо в Spotify на этом компе, потом снова нажми плей здесь",
   "overtone.err.sp_no_answer": "Приложение Spotify («%s») не отвечает. Открой Spotify на этом компе (если открыт — перезапусти) и нажми плей ещё раз",
-    "overtone.err.sp_flatpak": "Из песочницы Prism не достучаться до Spotify: открой Spotify, затем полностью закрой и заново открой Prism (нужен доступ к D-Bus, см. README)",
+  "overtone.err.sp_flatpak": "Из песочницы Prism не достучаться до Spotify: открой Spotify, затем полностью закрой и заново открой Prism (нужен доступ к D-Bus, см. README)",
   "overtone.err.sp_open_app": "Открой приложение Spotify на этом компе и нажми плей ещё раз",
   "overtone.set.viz_opacity": "Прозрачность столбиков",
   "overtone.set.lyrics_enter": "Появление строки",
@@ -690,5 +690,13 @@
   "overtone.share.denied.5": "Ты сам слушаешь чужой наушник: сначала выйди",
   "overtone.share.denied.6": "Он уже слушает тебя",
   "overtone.share.footer": "Или подойди к игроку и зажми %s",
-  "overtone.share.distance": "%s бл. от тебя"
+  "overtone.share.distance": "%s бл. от тебя",
+  "overtone.platform.youtube_music": "YouTube Music",
+  "overtone.login.ytm_pair": "Подключить через Chrome",
+  "overtone.login.ytm_cancel": "Отменить / отключить",
+  "overtone.login.ytm_title": "Подключение YouTube Music",
+  "overtone.login.ytm_step1": "Открой music.youtube.com в Chrome и войди в аккаунт.",
+  "overtone.login.ytm_step2": "Нажми кнопку ниже, затем введи код в расширении Overtone.",
+  "overtone.login.ytm_expiry": "Код действует 3 минуты. Не сообщай его другим.",
+  "overtone.login.ytm_privacy": "Сессия хранится только в памяти игры; звук играет во вкладке Chrome."
 }
