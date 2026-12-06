@@ -34,10 +34,12 @@ jobs:
       - name: Build every supported loader and Minecraft version
         working-directory: mod
         run: bash ./gradlew --no-daemon cleanDist buildAll
-      - name: Upload Overtone + YouTube Music jars
+      - name: Package Chrome companion
+        run: zip -r mod/dist/overtone-plus-youm-chrome.zip browser-extension/chrome
+      - name: Upload Overtone + YouTube Music artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: overtone-plus-youm-jars
-          path: mod/dist/*.jar
+          name: overtone-plus-youm-build
+          path: mod/dist/*
           if-no-files-found: error
           retention-days: 30
