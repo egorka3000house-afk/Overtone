@@ -3,7 +3,7 @@ const button = document.getElementById("connect");
 
 // Only forward the two session-cookie variants used for authenticated YouTube requests.
 // Never export the full cookie jar (which can include unrelated Google account credentials).
-const AUTH_COOKIE_NAMES = new Set(["SAPISID", "__Secure-3PAPISID"]);
+const AUTH_COOKIE_NAMES = new Set(["SAPISID", "__Secure-1PAPISID", "__Secure-3PAPISID"]);
 
 button.addEventListener("click", async () => {
   const code = document.getElementById("code").value.trim();
