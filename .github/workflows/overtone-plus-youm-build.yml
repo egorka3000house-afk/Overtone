@@ -41,10 +41,6 @@ jobs:
               - 'browser-extension/**'
 
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        native-platform: [windows, linux, macos]
     needs: changes
     if: needs.changes.outputs.mod == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -64,20 +60,16 @@ jobs:
           cache-cleanup: on-success
       - name: Build every supported loader and Minecraft version
         working-directory: mod
-        run: bash ./gradlew cleanDist && bash ./gradlew --parallel buildAll -Povertone.nativePlatform=${{ matrix.native-platform }}
+        run: bash ./gradlew cleanDist && bash ./gradlew --parallel buildAll
       - name: Upload mod JARs
         uses: actions/upload-artifact@v4
         with:
-          name: overtone-mod-jars-${{ matrix.native-platform }}
+          name: overtone-mod-jars
           path: mod/dist/*.jar
           if-no-files-found: error
           retention-days: 1
 
   package:
-    strategy:
-      fail-fast: false
-      matrix:
-        native-platform: [windows, linux, macos]
     needs: [changes, build]
     if: always() && needs.changes.result == 'success' && (needs.changes.outputs.extension == 'true' || needs.changes.outputs.mod == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
@@ -90,12 +82,12 @@ jobs:
         if: needs.build.result == 'success'
         uses: actions/download-artifact@v4
         with:
-          name: overtone-mod-jars-${{ matrix.native-platform }}
+          name: overtone-mod-jars
           path: mod/dist
       - name: Package Chrome companion
         run: zip -qr mod/dist/overtone-plus-youm-chrome.zip browser-extension/chrome
       - name: Upload Chrome-only artifact
-        if: matrix.native-platform == 'windows' && needs.changes.outputs.mod != 'true' && github.event_name != 'workflow_dispatch'
+        if: needs.changes.outputs.mod != 'true' && github.event_name != 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: overtone-plus-youm-chrome
@@ -106,7 +98,7 @@ jobs:
         if: needs.build.result == 'success' && (needs.changes.outputs.mod == 'true' || github.event_name == 'workflow_dispatch')
         uses: actions/upload-artifact@v4
         with:
-          name: overtone-plus-youm-build-${{ matrix.native-platform }}
+          name: overtone-plus-youm-build
           path: mod/dist/*
           if-no-files-found: error
           retention-days: 30
