@@ -7,7 +7,7 @@ const AUTH_COOKIE_NAMES = new Set(["SAPISID", "__Secure-1PAPISID", "__Secure-3PA
 
 button.addEventListener("click", async () => {
   const code = document.getElementById("code").value.trim();
-  if (!/^\\d{6}$/.test(code)) {
+  if (!/^\d{6}$/.test(code)) {
     status.textContent = "Enter the 6-digit code displayed in Overtone.";
     return;
   }
