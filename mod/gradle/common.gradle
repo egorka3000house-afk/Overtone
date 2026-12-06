@@ -63,6 +63,15 @@ tasks.named('jar') {
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
+    // Keep only 64-bit desktop native builds. The upstream natives jar also ships
+    // ARM and 32-bit binaries that are not supported by this mod's desktop targets.
+    exclude 'natives/linux-aarch32/**'
+    exclude 'natives/linux-aarch64/**'
+    exclude 'natives/linux-arm/**'
+    exclude 'natives/linux-armhf/**'
+    exclude 'natives/linux-musl-aarch64/**'
+    exclude 'natives/linux-x86/**'
+    exclude 'natives/win-x86/**'
     from(rootProject.file('LICENSE'))
     from(rootProject.file('THIRD_PARTY_NOTICES.txt'))
     from(rootProject.file('LICENSE-SpotifyMusicMod.txt'))
