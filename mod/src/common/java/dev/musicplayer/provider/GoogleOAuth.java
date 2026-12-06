@@ -63,8 +63,8 @@ public final class GoogleOAuth {
 
         HttpServer callback = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         int port = callback.getAddress().getPort();
-        String redirect = "http://127.0.0.1:" + port + "/callback";
-        callback.createContext("/callback", GoogleOAuth::callback);
+        String redirect = "http://127.0.0.1:" + port + "/";
+        callback.createContext("/", GoogleOAuth::callback);
         callback.setExecutor(Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "overtone-google-oauth");
             t.setDaemon(true);
@@ -126,7 +126,7 @@ public final class GoogleOAuth {
             if (code == null || code.isBlank()) throw new IOException("Google не вернул код авторизации.");
             HttpServer server = callbackServer;
             int port = server == null ? -1 : server.getAddress().getPort();
-            String redirect = "http://127.0.0.1:" + port + "/callback";
+            String redirect = "http://127.0.0.1:" + port + "/";
             JsonObject token = postForm(TOKEN_ENDPOINT,
                     "client_id=" + enc(CLIENT_ID)
                     + "&code=" + enc(code)
