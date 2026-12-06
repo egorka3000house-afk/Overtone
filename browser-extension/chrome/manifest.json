@@ -4,7 +4,10 @@
   "version": "0.1.0",
   "description": "Connects your YouTube Music browser session to Overtone through a loopback-only connection.",
   "permissions": [
-    "cookies"
+    "cookies",
+    "tabCapture",
+    "offscreen",
+    "storage"
   ],
   "host_permissions": [
     "https://music.youtube.com/*",
@@ -28,5 +31,16 @@
   ],
   "background": {
     "service_worker": "background.js"
-  }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "offscreen.html",
+        "offscreen.js"
+      ],
+      "matches": [
+        "https://music.youtube.com/*"
+      ]
+    }
+  ]
 }
