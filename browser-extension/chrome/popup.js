@@ -36,6 +36,9 @@ async function readYouTubeAuthCookies() {
     if (cookie.expirationDate && cookie.expirationDate * 1000 <= Date.now()) continue;
     const rawDomain = String(cookie.domain || "");
     const domain = rawDomain.startsWith(".") ? rawDomain.slice(1) : rawDomain;
+    // Не отправляем host-only cookies www.youtube.com: они не относятся к music.youtube.com.
+    if (domain === "www.youtube.com") continue;
+    if (domain === "youtube.com" && !rawDomain.startsWith(".")) continue;
     if (domain !== "youtube.com" && domain !== "music.youtube.com" && !domain.endsWith(".youtube.com")) continue;
     const score = domain === "music.youtube.com" ? 3 : domain === "youtube.com" ? 2 : 1;
     const previous = selected.get(cookie.name);
