@@ -80,7 +80,7 @@ public final class YouTubeMusicAudio {
             output.open(FORMAT, 48_000);
             line = output;
             output.start();
-            while (running && !Thread.currentThread().isInterrupted()) {
+            while (running && worker == Thread.currentThread() && !Thread.currentThread().isInterrupted()) {
                 if (paused) {
                     output.stop();
                     Thread.sleep(25);
