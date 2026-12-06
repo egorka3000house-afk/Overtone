@@ -262,7 +262,35 @@ public final class YouTubeMusicProvider implements MusicProvider {
         progressMs = Math.max(0, ms); progressAt = System.currentTimeMillis();
         YouTubeMusicBridge.command("seek", Long.toString(progressMs / 1000L));
     }
+    private boolean syncBrowserState() {
+        JsonObject state = YouTubeMusicBridge.browserState();
+        long age = System.currentTimeMillis() - YouTubeMusicBridge.browserStateAt();
+        if (state == null || age > 15000L) {
+            if (age > 15000L) playing = false;
+            return false;
+        }
+        try {
+            progressMs = Math.max(0L, Math.round(state.get("currentTime").getAsDouble() * 1000.0));
+            if (state.has("duration") && state.get("duration").getAsDouble() > 0)
+                durationMs = Math.round(state.get("duration").getAsDouble() * 1000.0);
+            boolean ended = state.has("ended") && state.get("ended").getAsBoolean();
+            boolean paused = state.get("paused").getAsBoolean();
+            progressAt = System.currentTimeMillis();
+            playing = !paused && !ended;
+            if (ended && !completionSent) {
+                completionSent = true;
+                playing = false;
+                Runnable callback = finished;
+                if (callback != null) callback.run();
+            }
+            return true;
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
+
     @Override public long positionMs() {
+        if (syncBrowserState()) return progressMs;
         long pos = progressMs + (playing ? Math.max(0, System.currentTimeMillis() - progressAt) : 0);
         if (durationMs > 0 && pos >= durationMs && playing && !completionSent) {
             completionSent = true; playing = false;
@@ -270,7 +298,10 @@ public final class YouTubeMusicProvider implements MusicProvider {
         }
         return pos;
     }
-    @Override public boolean isPlaying() { return playing; }
+    @Override public boolean isPlaying() {
+        syncBrowserState();
+        return playing;
+    }
     @Override public void setVolume(float v) {
         volume = Math.max(0f, Math.min(1f, v));
         YouTubeMusicBridge.command("volume", Float.toString(volume));
