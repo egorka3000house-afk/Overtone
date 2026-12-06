@@ -9,9 +9,11 @@ async function applyCommand(command) {
     if (!/^[A-Za-z0-9_-]{6,20}$/.test(id)) return;
     const target = new URL("/watch", location.origin);
     target.searchParams.set("v", id);
-    if (location.href !== target.href) location.assign(target.href);
-    else {
-      const video = document.querySelector("video");
+    if (location.href !== target.href) {
+      sessionStorage.setItem("overtone_autoplay_id", id);
+      location.assign(target.href);
+    } else {
+      const video = await waitForVideo();
       if (video) await video.play().catch(() => {});
     }
     return;
@@ -30,6 +32,25 @@ async function applyCommand(command) {
   }
 }
 
+async function waitForVideo() {
+  const deadline = Date.now() + 12000;
+  while (Date.now() < deadline) {
+    const video = document.querySelector("video");
+    if (video) return video;
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  return null;
+}
+
+async function startPendingTrack() {
+  const pending = sessionStorage.getItem("overtone_autoplay_id");
+  const current = new URLSearchParams(location.search).get("v");
+  if (!pending || pending !== current) return;
+  sessionStorage.removeItem("overtone_autoplay_id");
+  const video = await waitForVideo();
+  if (video) await video.play().catch(() => {});
+}
+
 async function poll() {
   if (busy || document.visibilityState === "prerender") return;
   busy = true;
@@ -44,3 +65,4 @@ async function poll() {
 }
 setInterval(poll, 500);
 poll();
+startPendingTrack();
