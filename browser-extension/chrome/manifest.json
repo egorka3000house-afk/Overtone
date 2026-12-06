@@ -3,6 +3,7 @@
   "name": "Overtone + YouTube Music",
   "version": "0.1.0",
   "description": "Подключает сессию YouTube Music к Overtone через локальное соединение.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAowG4J3GElo4TeaWFlYbq9QS77qKnP0R+OOgbJAPQu6wq+bVhiu4VJUToDhDJx//VtUGU3iRkXpY4co6KHE7deP3JyukZSwA21IuFwhhhhfBiT+KjJZJVs8dyENpcTaSsk3zEtKgxZb6IaeAuNa4Xw1v6xQpJ+i73y0Jlk35nPwEWJB8lKWBn/goPP19jwDVGHLwdeE+35+KuoP2i+mEOR4kUnIPrYKZL54e5e8BmUeW968OtJlD2FA2C4mWlpdRp4SbUJjE3ymhz14ClVoQkwQTidDqyf6b1Jk5wbStqKia5U018GANBDZh+kuRSN24Qh7++v4sg+IZpTiGPSvNp2QIDAQAB",
   "permissions": [
     "cookies"
   ],
