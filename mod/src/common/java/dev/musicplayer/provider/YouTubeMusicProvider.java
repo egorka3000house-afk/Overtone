@@ -23,8 +23,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
- * YouTube Music web-client integration. Search and liked songs use the user's browser session;
- * audio is played by the YouTube Music tab controlled by the Chrome companion, not Minecraft's audio mixer.
+ * YouTube Music search and library integration. The Chrome companion supplies session cookies only;
+ * track streams are loaded and decoded directly by the mod.
  */
 public final class YouTubeMusicProvider implements MusicProvider {
     private static final String API = "https://music.youtube.com/youtubei/v1/";
