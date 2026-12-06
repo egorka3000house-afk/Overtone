@@ -9,8 +9,8 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Live PCM sink for the optional YouTube Music tab-capture bridge.
- * Audio is emitted by the game's Java audio output path; no audio is written to disk.
+ * PCM output sink for YouTube Music audio frames decoded directly by the mod.
+ * Audio is emitted locally; no stream data is written to disk.
  */
 public final class YouTubeMusicAudio {
     private static final AudioFormat FORMAT = new AudioFormat(48_000f, 16, 2, true, false);
