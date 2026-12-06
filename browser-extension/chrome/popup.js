@@ -6,12 +6,12 @@ const AUTH_COOKIE_NAMES = new Set(["SAPISID", "__Secure-1PAPISID", "__Secure-3PA
 function explainError(error) {
   const messages = {
     extension_origin_required: "Запрос отклонён. Переустанови официальное расширение Overtone.",
-    youtube_music_session_cookie_missing: "В этом профиле Chrome не найдена авторизационная cookie YouTube. Открой music.youtube.com, проверь, что ты вошёл именно на YouTube Music, и повтори подключение.",
-    invalid_request: "YouTube Music не передал корректную сессию. Обнови вкладку music.youtube.com и повтори попытку."
+    youtube_music_session_cookie_missing: "Не найдена авторизационная сессия YouTube. Открой music.youtube.com, проверь вход и повтори подключение.",
+    invalid_request: "YouTube не передал корректную сессию. Обнови вкладку music.youtube.com и повтори попытку."
   };
   const message = error?.message || "";
   const code = Object.keys(messages).find(key => message.startsWith(key));
-  return code ? messages[code] + message.slice(code.length).replace(/^:\\s*/, "") : message || "Не удалось подключиться. Убедись, что Overtone запущен и открыт экран YouTube Music.";
+  return code ? messages[code] + message.slice(code.length).replace(/^:\\s*/, "") : message || "Не удалось подключиться. Убедись, что Overtone запущен.";
 }
 
 async function requestJson(path, options = {}) {
@@ -22,9 +22,7 @@ async function requestJson(path, options = {}) {
   return result;
 }
 
-async function readYouTubeAuthCookies() {
-  // Читаем cookies для обоих YouTube-хостов и по домену: music.youtube.com
-  // может использовать общие .youtube.com cookies, которые терялись при узком URL-фильтре.
+async function readYouTubeCookies() {
   const groups = await Promise.all([
     chrome.cookies.getAll({ url: "https://music.youtube.com/" }),
     chrome.cookies.getAll({ url: "https://www.youtube.com/" }),
@@ -32,42 +30,36 @@ async function readYouTubeAuthCookies() {
   ]);
   const selected = new Map();
   for (const cookie of groups.flat()) {
-    if (!AUTH_COOKIE_NAMES.has(cookie.name)) continue;
     if (cookie.expirationDate && cookie.expirationDate * 1000 <= Date.now()) continue;
-    const rawDomain = String(cookie.domain || "");
+    const rawDomain = String(cookie.domain || "").toLowerCase();
     const domain = rawDomain.startsWith(".") ? rawDomain.slice(1) : rawDomain;
-    // Не отправляем host-only cookies www.youtube.com: они не относятся к music.youtube.com.
-    if (domain === "www.youtube.com") continue;
-    if (domain === "youtube.com" && !rawDomain.startsWith(".")) continue;
-    if (domain !== "youtube.com" && domain !== "music.youtube.com" && !domain.endsWith(".youtube.com")) continue;
-    const score = domain === "music.youtube.com" ? 3 : domain === "youtube.com" ? 2 : 1;
-    const previous = selected.get(cookie.name);
-    if (!previous || score > previous.score) selected.set(cookie.name, { cookie, score });
+    if (domain !== "youtube.com" && !domain.endsWith(".youtube.com")) continue;
+    const key = [cookie.storeId || "0", cookie.name, rawDomain, cookie.path || "/"].join("|");
+    selected.set(key, cookie);
   }
-  return [...selected.values()].map(item => item.cookie);
+  return [...selected.values()].sort((a, b) => (b.path || "/").length - (a.path || "/").length);
 }
 
 async function connectChromeSession() {
-  status.textContent = "Ищем авторизационные cookies YouTube в профиле Chrome…";
-  const cookies = await readYouTubeAuthCookies();
-  const cookieHeader = cookies.map(cookie => cookie.name + "=" + cookie.value).join("; ");
-  if (!cookieHeader) {
-    // Не выводим значения cookies и не отправляем их никуда при диагностике.
+  status.textContent = "Читаем cookies YouTube из профиля Chrome…";
+  const cookies = await readYouTubeCookies();
+  const authFound = cookies.some(cookie => AUTH_COOKIE_NAMES.has(cookie.name));
+  if (!authFound) {
     const visible = await chrome.cookies.getAll({ url: "https://music.youtube.com/" });
-    const names = [...new Set(visible.map(cookie => cookie.name))].slice(0, 12);
-    const suffix = names.length ? " Найдены только: " + names.join(", ") + "." : " На домене music.youtube.com cookies не найдены.";
-    throw new Error("youtube_music_session_cookie_missing: " +
-      "Нет SAPISID / __Secure-1PAPISID / __Secure-3PAPISID. " +
-      "Возможно, вход выполнен только на accounts.google.com, а не на YouTube." + suffix);
+    const names = [...new Set(visible.map(cookie => cookie.name))].slice(0, 16);
+    const suffix = names.length ? " Найдены cookies: " + names.join(", ") + "." : " Cookies на music.youtube.com не найдены.";
+    throw new Error("youtube_music_session_cookie_missing: Нет SAPISID / __Secure-1PAPISID / __Secure-3PAPISID." + suffix);
   }
-  status.textContent = "Передаём сессию локальному Overtone…";
+  const cookieHeader = cookies.map(cookie => cookie.name + "=" + cookie.value).join("; ");
+  if (cookieHeader.length > 240000) throw new Error("Слишком большой набор cookies YouTube. Очисти старые cookies YouTube и попробуй снова.");
+  status.textContent = "Передаём сессию Overtone…";
   const result = await requestJson("/session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ cookies: cookieHeader })
   });
   if (!result.ok) throw new Error("Не удалось передать сессию в Overtone.");
-  status.textContent = "Готово! Сессия YouTube Music подключена.";
+  status.textContent = "Готово! Сессия подключена. Теперь музыка воспроизводится непосредственно в Minecraft.";
 }
 
 button.addEventListener("click", async () => {
