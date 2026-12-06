@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -15,10 +15,10 @@
 </head>
 <body>
   <h1>Overtone + YouTube Music</h1>
-  <p>Open <b>music.youtube.com</b> and sign in first. Then enter the one-time code shown in Overtone.</p>
-  <input id="code" inputmode="numeric" maxlength="6" placeholder="6-digit pairing code" autocomplete="one-time-code">
-  <button id="connect">Connect to Overtone</button>
-  <p id="status" role="status">Your session is sent only to this computer (127.0.0.1).</p>
+  <p>Сначала открой <b>music.youtube.com</b> в Chrome и войди в аккаунт. Затем введи одноразовый код из Overtone.</p>
+  <input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Код подключения (6 цифр)" autocomplete="one-time-code" aria-label="Шестизначный код">
+  <button id="connect">Подключить к Overtone</button>
+  <p id="status" role="status" aria-live="polite">Данные сессии передаются только на этот компьютер (127.0.0.1).</p>
   <script src="popup.js"></script>
 </body>
 </html>
