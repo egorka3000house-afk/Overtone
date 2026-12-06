@@ -11,6 +11,8 @@ import dev.musicplayer.audio.AacPlayer;
 import org.apache.http.client.methods.CloseableHttpResponse;
 import org.apache.http.client.methods.HttpGet;
 import org.apache.http.HttpRequestInterceptor;
+import org.apache.http.HttpHost;
+import org.apache.http.protocol.HttpCoreContext;
 import org.apache.http.util.EntityUtils;
 
 import java.io.IOException;
@@ -41,11 +43,17 @@ public final class YouTubeMusicPlayback {
                     if (cookieHeader == null || cookieHeader.isBlank()) return;
                     try {
                         String host = URI.create(request.getRequestLine().getUri()).getHost();
-                        if (host != null && (host.equals("youtube.com") || host.endsWith(".youtube.com"))) {
+                        // youtube-source often executes relative request paths. In that case,
+                        // resolve the actual destination from Apache's request context.
+                        if (host == null) {
+                            Object target = context.getAttribute(HttpCoreContext.HTTP_TARGET_HOST);
+                            if (target instanceof HttpHost httpHost) host = httpHost.getHostName();
+                        }
+                        if (host != null && (host.equalsIgnoreCase("youtube.com") || host.toLowerCase(java.util.Locale.ROOT).endsWith(".youtube.com"))) {
                             request.setHeader("Cookie", cookieHeader);
                         }
                     } catch (IllegalArgumentException ignored) {
-                        // Relative requests do not receive account cookies.
+                        // Ignore malformed request URIs; do not attach cookies to unknown hosts.
                     }
                 }));
         PLAYER.onError(error -> {
@@ -81,7 +89,10 @@ public final class YouTubeMusicPlayback {
                 http.getContext().setAttribute(Client.OAUTH_CLIENT_ATTRIBUTE, client.supportsOAuth());
                 try {
                     TrackFormats formats = client.loadFormats(SOURCE, http, videoId);
-                    if (formats == null) continue;
+                    if (formats == null) {
+                        MusicPlayerMod.LOGGER.debug("YouTube client {} returned no formats for {}", client.getIdentifier(), videoId);
+                        continue;
+                    }
                     StreamFormat aac = formats.getFormats().stream()
                             .filter(f -> f.getInfo() == FormatInfo.MP4_AAC_LC)
                             // Prefer the default audio track, but don't reject AAC if YouTube
@@ -89,7 +100,12 @@ public final class YouTubeMusicPlayback {
                             .max(Comparator.comparingInt((StreamFormat f) -> f.isDefaultAudioTrack() ? 1 : 0)
                                     .thenComparingLong(StreamFormat::getBitrate))
                             .orElse(null);
-                    if (aac == null) continue;
+                    if (aac == null) {
+                        MusicPlayerMod.LOGGER.warn("YouTube client {} returned no AAC format for {}. Available formats: {}",
+                                client.getIdentifier(), videoId,
+                                formats.getFormats().stream().map(f -> String.valueOf(f.getType())).distinct().toList());
+                        continue;
+                    }
 
                     URI url = aac.getUrl();
                     if (client.requirePlayerScript()) {
@@ -100,11 +116,14 @@ public final class YouTubeMusicPlayback {
                 } catch (Throwable error) {
                     // youtube-source declares CannotBeLoaded outside the Exception hierarchy.
                     if (error instanceof Error fatal) throw fatal;
-                    lastError = new Exception(error);
+                    lastError = new Exception("YouTube client " + client.getIdentifier() + " failed: " + error.getMessage(), error);
+                    MusicPlayerMod.LOGGER.warn("YouTube client {} failed to resolve formats for {}", client.getIdentifier(), videoId, error);
                 }
             }
         }
-        throw new IOException("YouTube не предоставил AAC/M4A-поток для этого трека.", lastError);
+        throw new IOException(lastError == null
+                ? "YouTube не вернул поддерживаемый AAC/M4A-поток. Проверьте авторизацию и доступность трека."
+                : "Не удалось получить аудиопоток YouTube: " + lastError.getMessage(), lastError);
     }
 
     private static byte[] downloadAac(HttpInterface http, URI url) throws Exception {
