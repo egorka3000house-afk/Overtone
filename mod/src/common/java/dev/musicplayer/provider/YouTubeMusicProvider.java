@@ -49,7 +49,7 @@ public final class YouTubeMusicProvider implements MusicProvider {
 
     @Override public void logout() {
         stop();
-        YouTubeMusicBridge.disconnect();
+        YouTubeMusicBridge.clearSession();
     }
 
     @Override public CompletableFuture<List<Track>> search(String query) {
