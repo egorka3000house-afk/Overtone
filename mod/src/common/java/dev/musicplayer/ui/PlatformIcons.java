@@ -19,6 +19,7 @@ final class PlatformIcons {
             case SOUNDCLOUD -> soundcloud(g, x, y, size);
             case LOCAL -> folder(g, x, y, size);
             case SPOTIFY -> spotify(g, x, y, size);
+            case YOUTUBE_MUSIC -> youtube(g, x, y, size);
         }
     }
 
@@ -54,5 +55,11 @@ final class PlatformIcons {
         PlayerTheme.rrect(g, x + u(5, s), y + u(7, s), u(14, s), Math.max(1, u(2.2f, s)), u(1.1f, s), INK);
         PlayerTheme.rrect(g, x + u(6, s), y + u(11, s), u(12, s), Math.max(1, u(1.9f, s)), u(1, s), INK);
         PlayerTheme.rrect(g, x + u(7, s), y + u(14.6f, s), u(9.5f, s), Math.max(1, u(1.6f, s)), u(0.8f, s), INK);
+    }
+
+    private static void youtube(Canvas g, int x, int y, int s) {
+        PlayerTheme.rrect(g, x, y, s, s, u(7, s), 0xFFFF2020);
+        PlayerTheme.rrect(g, x + u(4, s), y + u(7, s), u(16, s), u(10, s), u(3, s), WHITE);
+        g.fill(x + u(10, s), y + u(9, s), x + u(15, s), y + u(15, s), 0xFFFF2020);
     }
 }
