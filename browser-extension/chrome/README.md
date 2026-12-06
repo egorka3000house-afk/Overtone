@@ -18,14 +18,14 @@ This unpacked Chrome extension connects an already signed-in YouTube Music tab t
 3. Choose **Load unpacked**.
 4. Select this `browser-extension/chrome` directory.
 5. Open `https://music.youtube.com` in Chrome and sign in. If Chrome blocks remote autoplay, start any song once manually in that tab.
-6. In Overtone, select **YouTube Music** and press **Connect with Chrome**.
-7. Enter the six-digit code shown in Overtone into the extension popup.
+6. In Overtone, select **YouTube Music** and press **Открыть YouTube Music**.
+7. In the same Chrome profile, open the extension popup and click **Подключить YouTube Music**. The extension searches the applicable YouTube authentication cookies across the YouTube domains and sends only the required cookie names to the local bridge.
 
-The pairing code expires after three minutes and is disabled after five incorrect attempts.
+The extension has a pinned public identity in its manifest; the local bridge accepts requests only from that exact extension ID. No manual pairing code or Google OAuth client file is required.
 
 ## Security notes
 
-- The bridge binds only to `127.0.0.1:43822`.
+- The bridge binds only to `127.0.0.1:43822` and accepts requests only from the pinned Overtone extension ID.
 - Cookie values are never written to disk by Overtone and are not sent to a remote server.
 - Only the supported YouTube auth-cookie names are read and forwarded; the full cookie jar is not exported.
 - Disconnecting in Overtone or closing the game clears the in-memory session.
