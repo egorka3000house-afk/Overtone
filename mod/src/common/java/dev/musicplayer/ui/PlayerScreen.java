@@ -87,7 +87,7 @@ public class PlayerScreen extends ModScreen {
     private int by, cy, coverPx, lyTop, lyBottom;
     private int volGroupX, volBarX;
     private int page = 0;
-    private boolean queueMode, historyMode;
+    private boolean queueMode, historyMode, statsMode;
     private final SnowFx snow = SnowFx.player();
     private Mode built = Mode.PICKER;
     /** true — пользователь сам открыл выбор площадки, хотя одна из них уже выбрана. */
@@ -430,9 +430,15 @@ public class PlayerScreen extends ModScreen {
         btn(Kind.PRIMARY, lx + lw - sbW, py + 34, sbW, 18, T.get("player.find"), Icon.NONE, mx -> doSearch());
         int qW = 62, hW = 56;
         btn(Kind.GHOST, lx, py + 56, lw - qW - hW - 8, 18, ap.likedLabel(), likes ? Icon.HEART : Icon.NONE, mx -> { page = 0; queueMode = false; historyMode = false; ctl.loadLiked(); });
-        Btn hist = btn(Kind.GHOST, lx + lw - qW - hW - 4, py + 56, hW, 18, T.get("player.history"), Icon.NONE, mx -> { page = 0; historyMode = !historyMode; queueMode = false; });
-        hist.on = () -> historyMode;
-        btn(Kind.GHOST, lx + lw - qW, py + 56, qW, 18, T.get("player.queue"), Icon.QUEUE, mx -> { page = 0; queueMode = !queueMode; historyMode = false; });
+        Btn hist = btn(Kind.GHOST, lx + lw - qW - hW - 4, py + 56, hW, 18,
+                T.get(statsMode ? "player.stats" : "player.history"), Icon.NONE, mx -> {
+                    page = 0; queueMode = false;
+                    if (!historyMode && !statsMode) historyMode = true;
+                    else if (historyMode) { historyMode = false; statsMode = true; }
+                    else statsMode = false;
+                });
+        hist.on = () -> historyMode || statsMode;
+        btn(Kind.GHOST, lx + lw - qW, py + 56, qW, 18, T.get("player.queue"), Icon.QUEUE, mx -> { page = 0; queueMode = !queueMode; historyMode = false; statsMode = false; });
 
         if (ctl.platform == Platform.YANDEX) {
             btn(Kind.WAVE, lx, py + 78, lw, 22, "", Icon.WAVE, mx -> { page = 0; queueMode = false; historyMode = false; ctl.toggleWave(); });
@@ -472,6 +478,7 @@ public class PlayerScreen extends ModScreen {
             rowButton(lx, ry, lw - ACT_W * 2 - 4, () -> {
                 int idx = page * rows + row;
                 if (historyMode) { ctl.playHistory(idx); return; }
+                if (statsMode) { List<Track> top = ctl.statsSnapshot(); if (idx >= 0 && idx < top.size()) ctl.playFrom(top, idx); return; }
                 if (queueMode) { ctl.playQueued(idx); return; }
                 if (waveShown()) { ctl.playWaveIndex(idx); return; }
                 List<?> list = items();
@@ -564,6 +571,7 @@ public class PlayerScreen extends ModScreen {
     /** То, что сейчас в списке: треки, а на вкладках поиска и страницах артистов ещё и артисты, альбомы, плейлисты. */
     private List<?> items() {
         if (historyMode) return ctl.historySnapshot();
+        if (statsMode) return ctl.statsSnapshot();
         if (queueMode) return ctl.queueSnapshot();
         if (waveShown()) return ctl.waveSnapshot();
         Page pg = ctl.page();
@@ -601,7 +609,7 @@ public class PlayerScreen extends ModScreen {
     }
 
     private List<PlayerController.Tab> visibleTabs() {
-        if (queueMode || historyMode || waveShown() || (ctl.platform != Platform.YANDEX && ctl.platform != Platform.SPOTIFY)) return List.of();
+        if (queueMode || historyMode || statsMode || waveShown() || (ctl.platform != Platform.YANDEX && ctl.platform != Platform.SPOTIFY)) return List.of();
         Page pg = ctl.page();
         if (pg != null) {
             return !pg.tracks().isEmpty() && !pg.entities().isEmpty()
@@ -625,7 +633,7 @@ public class PlayerScreen extends ModScreen {
 
     /** Меняется, когда нужно пересобрать кнопки: открылась страница, пропали или появились вкладки. */
     private int viewSig() {
-        return System.identityHashCode(ctl.page()) * 31 + visibleTabs().size() * 7 + (queueMode ? 1 : 0) + (waveShown() ? 2 : 0) + (historyMode ? 4 : 0);
+        return System.identityHashCode(ctl.page()) * 31 + visibleTabs().size() * 7 + (queueMode ? 1 : 0) + (waveShown() ? 2 : 0) + (historyMode ? 4 : 0) + (statsMode ? 8 : 0);
     }
 
     private boolean waveShown() { return ctl.waveActive && ctl.waveView; }
@@ -1117,7 +1125,7 @@ public class PlayerScreen extends ModScreen {
         }
         if (res.isEmpty()) {
             boolean local = ctl.platform == Platform.LOCAL;
-            center(g, T.get(historyMode ? "player.history_empty" : queueMode ? "player.queue_empty" : ctl.waveLoading || ctl.stationsLoading ? "player.wave_loading" : local ? "player.no_files" : "player.tracks_here"), lx + lw / 2, listTop + 14, PlayerTheme.TEXT_DIM);
+            center(g, T.get(historyMode ? "player.history_empty" : statsMode ? "player.stats_empty" : queueMode ? "player.queue_empty" : ctl.waveLoading || ctl.stationsLoading ? "player.wave_loading" : local ? "player.no_files" : "player.tracks_here"), lx + lw / 2, listTop + 14, PlayerTheme.TEXT_DIM);
             if (queueMode) center(g, T.get("player.queue_hint"), lx + lw / 2, listTop + 28, PlayerTheme.TEXT_DIM);
             else if (local) center(g, T.get("player.drop_short"), lx + lw / 2, listTop + 28, PlayerTheme.TEXT_DIM);
             return;
@@ -1148,7 +1156,12 @@ public class PlayerScreen extends ModScreen {
             int tx = isCur ? lx + 16 : lx + 8, tw = isCur ? textW - 8 : textW;
             g.text(font, font.plainSubstrByWidth(nz(t.title()), tw), tx, y + 3,
                     isCur ? th.accent : PlayerTheme.TEXT_MAIN);
-            g.text(font, font.plainSubstrByWidth(nz(t.artist()), tw), tx, y + 3 + font.lineHeight,
+            String subtitle = nz(t.artist());
+            if (statsMode) {
+                SessionState.PlayStatData stat = ctl.statFor(t);
+                if (stat != null) subtitle = stat.plays + " plays · " + fmt(stat.listenedMs);
+            }
+            g.text(font, font.plainSubstrByWidth(subtitle, tw), tx, y + 3 + font.lineHeight,
                     PlayerTheme.TEXT_DIM);
             if (!hov && !isCur && ctl.provider(t).isCached(t.id()))
                 PlayerTheme.circle(g, lx + lw - ACT_W - 4, y + (ROW_H - 2) / 2, 2, PlayerTheme.argb(th.accentRgb, 150));
@@ -1446,7 +1459,7 @@ public class PlayerScreen extends ModScreen {
         if (!ctl.addLocalPaths(files)) return;
         pickerOpen = false;
         addAccountMode = false;
-        queueMode = false; historyMode = false;
+        queueMode = false; historyMode = false; statsMode = false;
         page = 0;
     }
 
