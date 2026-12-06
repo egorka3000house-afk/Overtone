@@ -21,7 +21,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.Random;
@@ -87,7 +87,7 @@ public final class PlayerController {
     /** Уже сыгранные треки, новые сверху: к ним можно вернуться из любого режима, в том числе в волне. */
     private final ArrayDeque<Track> listened = new ArrayDeque<>();
     private static final int LISTENED_MAX = 200;
-    private final Map<String, SessionState.PlayStatData> playStats = new HashMap<>();
+    private final Map<String, SessionState.PlayStatData> playStats = new ConcurrentHashMap<>();
     private long statsTickNs = System.nanoTime();
     private long statsSaveMs;
     private final Random rnd = new Random();
