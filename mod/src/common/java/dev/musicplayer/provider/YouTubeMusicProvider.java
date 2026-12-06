@@ -41,6 +41,7 @@ public final class YouTubeMusicProvider implements MusicProvider {
     private volatile boolean playing;
     private volatile float volume = 0.8f;
     private volatile boolean completionSent;
+    private volatile long ignoreEndedUntil;
 
     @Override public Platform platform() { return Platform.YOUTUBE_MUSIC; }
     @Override public boolean isLoggedIn() { return YouTubeMusicBridge.connected(); }
@@ -250,6 +251,7 @@ public final class YouTubeMusicProvider implements MusicProvider {
             progressMs = 0;
             progressAt = System.currentTimeMillis();
             completionSent = false;
+            ignoreEndedUntil = System.currentTimeMillis() + 1500L;
             playing = true;
             YouTubeMusicBridge.command("play", track.id());
             return null;
@@ -288,6 +290,7 @@ public final class YouTubeMusicProvider implements MusicProvider {
             if (state.has("duration") && state.get("duration").getAsDouble() > 0)
                 durationMs = Math.round(state.get("duration").getAsDouble() * 1000.0);
             boolean ended = state.has("ended") && state.get("ended").getAsBoolean();
+            if (ended && System.currentTimeMillis() < ignoreEndedUntil) return false;
             boolean paused = state.get("paused").getAsBoolean();
             progressAt = System.currentTimeMillis();
             playing = !paused && !ended;
