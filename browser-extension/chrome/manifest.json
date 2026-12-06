@@ -36,7 +36,8 @@
     {
       "resources": [
         "offscreen.html",
-        "offscreen.js"
+        "offscreen.js",
+        "audio-capture-worklet.js"
       ],
       "matches": [
         "https://music.youtube.com/*"
