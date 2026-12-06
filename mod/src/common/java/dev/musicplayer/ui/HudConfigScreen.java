@@ -189,6 +189,7 @@ public class HudConfigScreen extends ModScreen {
                 rows.add(toggle("card_lyrics", () -> c.cardLyrics, v -> c.cardLyrics = v));
                 rows.add(toggle("word_karaoke", () -> c.lyricsWordKaraoke, v -> c.lyricsWordKaraoke = v));
                 rows.add(header("lyrics_sources"));
+                rows.add(toggle("platform_lyrics", () -> p.platformLyrics, v -> p.platformLyrics = v));
                 rows.add(toggle("online_lyrics", () -> p.onlineLyrics, v -> p.onlineLyrics = v));
                 rows.add(toggle("lrclib_lyrics", () -> p.lrclibLyrics, v -> p.lrclibLyrics = v));
                 rows.add(toggle("amll_lyrics", () -> p.amllLyrics, v -> p.amllLyrics = v));
