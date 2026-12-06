@@ -19,7 +19,6 @@ public final class MusicPlayerMod {
 
     public static void init(Path configDir, Path gameDir) {
         Env.init(configDir, gameDir);
-        dev.musicplayer.provider.YouTubeMusicBridge.initialize(configDir);
         LOGGER.info("{} by {}", NAME, AUTHORS);
         HudConfig.get();
         Hotkeys.create();
