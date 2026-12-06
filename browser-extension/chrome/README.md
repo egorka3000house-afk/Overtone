@@ -17,7 +17,7 @@ This unpacked Chrome extension connects an already signed-in YouTube Music tab t
 2. Turn on **Developer mode**.
 3. Choose **Load unpacked**.
 4. Select this `browser-extension/chrome` directory.
-5. Open `https://music.youtube.com` in Chrome and sign in.
+5. Open `https://music.youtube.com` in Chrome and sign in. If Chrome blocks remote autoplay, start any song once manually in that tab.
 6. In Overtone, select **YouTube Music** and press **Connect with Chrome**.
 7. Enter the six-digit code shown in Overtone into the extension popup.
 
