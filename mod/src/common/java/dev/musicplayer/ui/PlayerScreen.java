@@ -664,12 +664,13 @@ public class PlayerScreen extends ModScreen {
         List<LyricLine> src = ctl.lyrics;
         if (ctl.idle || ctl.current == null || src.isEmpty() || src != wrappedFor || wrapped == null) return -1;
         if (src.get(0).timeMs() == LyricLine.UNSYNCED) return -1;
-        if (mx < rx - 4 || mx >= rx + rw + 4 || my < lyTop || my >= lyBottom) return -1;
+        int lyricsBottom = lyBottom - ("lrc.red".equals(dev.musicplayer.lyrics.LyricsService.source(ctl.current)) ? font.lineHeight + 4 : 0);
+        if (mx < rx - 4 || mx >= rx + rw + 4 || my < lyTop || my >= lyricsBottom) return -1;
         int lh = font.lineHeight + 2, origin = lyTop + (lyBottom - lyTop) / 2;
         for (int i = 0; i < wrapped.size(); i++) {
             int y = origin + tops[i] - (int) scrollPx;
             int h = wrapped.get(i).size() * lh;
-            if (y < lyTop || y + h > lyBottom) continue;
+            if (y < lyTop || y + h > lyricsBottom) continue;
             if (my >= y - 4 && my < y + h + 4) return i;
         }
         return -1;
