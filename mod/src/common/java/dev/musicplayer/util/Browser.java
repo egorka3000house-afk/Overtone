@@ -9,6 +9,44 @@ public final class Browser {
         launch(url, "rundll32", "url.dll,FileProtocolHandler");
     }
 
+    /** Opens the requested page in Chrome when installed; falls back to the system browser. */
+    public static void openChrome(String url) {
+        if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) return;
+        String os = System.getProperty("os.name", "").toLowerCase();
+        try {
+            if (os.contains("win")) {
+                String pf = System.getenv().getOrDefault("PROGRAMFILES", "C:\\Program Files");
+                String pf86 = System.getenv().getOrDefault("PROGRAMFILES(X86)", "C:\\Program Files (x86)");
+                String local = System.getenv().getOrDefault("LOCALAPPDATA", "");
+                java.util.List<java.nio.file.Path> candidates = new java.util.ArrayList<>();
+                candidates.add(java.nio.file.Path.of(pf, "Google", "Chrome", "Application", "chrome.exe"));
+                candidates.add(java.nio.file.Path.of(pf86, "Google", "Chrome", "Application", "chrome.exe"));
+                if (!local.isBlank()) candidates.add(java.nio.file.Path.of(local, "Google", "Chrome", "Application", "chrome.exe"));
+                for (java.nio.file.Path path : candidates) {
+                    if (java.nio.file.Files.isExecutable(path)) {
+                        new ProcessBuilder(path.toString(), url).start();
+                        return;
+                    }
+                }
+                new ProcessBuilder("cmd", "/c", "start", "", "chrome", url).start();
+                return;
+            }
+            if (os.contains("mac")) {
+                new ProcessBuilder("open", "-a", "Google Chrome", url).start();
+                return;
+            }
+            for (String command : new String[]{"google-chrome", "google-chrome-stable", "chromium", "chromium-browser"}) {
+                try {
+                    new ProcessBuilder(command, url).start();
+                    return;
+                } catch (Exception ignored) { }
+            }
+        } catch (Exception e) {
+            dev.musicplayer.MusicPlayerMod.LOGGER.debug("Could not launch Chrome directly", e);
+        }
+        open(url);
+    }
+
     /** true — проводник запущен. Путь нормализуется: игровая папка часто заканчивается на «\.». */
     public static boolean openFolder(java.nio.file.Path dir) {
         if (dir == null) return false;
