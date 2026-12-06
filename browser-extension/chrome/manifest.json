@@ -3,13 +3,27 @@
   "name": "Overtone + YouTube Music",
   "version": "0.1.0",
   "description": "Connects your YouTube Music browser session to Overtone through a loopback-only connection.",
-  "permissions": ["cookies"],
+  "permissions": [
+    "cookies"
+  ],
   "host_permissions": [
     "https://music.youtube.com/*",
-    "http://127.0.0.1:43822/*"
+    "http://127.0.0.1:43822/*",
+    "https://www.youtube.com/*"
   ],
   "action": {
     "default_popup": "popup.html",
     "default_title": "Connect Overtone"
-  }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://music.youtube.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
 }
