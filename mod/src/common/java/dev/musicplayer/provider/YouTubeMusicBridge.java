@@ -20,6 +20,8 @@ public final class YouTubeMusicBridge {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static volatile HttpServer server;
     private static volatile String pairingCode;
+    private static volatile long pairingExpiresAt;
+    private static volatile int failedAttempts;
     private static volatile String cookieHeader;
 
     private YouTubeMusicBridge() {}
@@ -27,6 +29,8 @@ public final class YouTubeMusicBridge {
     public static synchronized String beginPairing() throws IOException {
         stopServer();
         pairingCode = String.format("%06d", RANDOM.nextInt(1_000_000));
+        pairingExpiresAt = System.currentTimeMillis() + 180_000L;
+        failedAttempts = 0;
         cookieHeader = null;
         HttpServer s = HttpServer.create(new InetSocketAddress("127.0.0.1", PORT), 0);
         s.createContext("/pair", YouTubeMusicBridge::pair);
@@ -50,6 +54,8 @@ public final class YouTubeMusicBridge {
     public static synchronized void disconnect() {
         cookieHeader = null;
         pairingCode = null;
+        pairingExpiresAt = 0L;
+        failedAttempts = 0;
         stopServer();
     }
 
@@ -69,13 +75,30 @@ public final class YouTubeMusicBridge {
             JsonObject body = JsonParser.parseString(new String(raw, StandardCharsets.UTF_8)).getAsJsonObject();
             String code = body.has("code") ? body.get("code").getAsString() : "";
             String cookies = body.has("cookies") ? body.get("cookies").getAsString() : "";
+            int rejection = 0;
             synchronized (YouTubeMusicBridge.class) {
-                if (pairingCode == null || !pairingCode.equals(code)) { reply(x, 403, "{\"error\":\"invalid_pairing_code\"}"); return; }
-                if (cookies.isBlank() || cookies.length() > 32768 || !(cookies.contains("SAPISID=") || cookies.contains("__Secure-3PAPISID="))) {
-                    reply(x, 400, "{\"error\":\"youtube_music_session_cookie_missing\"}"); return;
+                if (pairingCode == null || System.currentTimeMillis() > pairingExpiresAt || failedAttempts >= 5) {
+                    rejection = 403;
+                    pairingCode = null;
+                } else if (!pairingCode.equals(code)) {
+                    failedAttempts++;
+                    rejection = 403;
+                    if (failedAttempts >= 5) pairingCode = null;
+                } else if (cookies.isBlank() || cookies.length() > 32768
+                        || !(cookies.contains("SAPISID=") || cookies.contains("__Secure-3PAPISID="))) {
+                    rejection = 400;
+                } else {
+                    cookieHeader = cookies;
+                    pairingCode = null; // one-time pairing code
+                    pairingExpiresAt = 0L;
+                    failedAttempts = 0;
                 }
-                cookieHeader = cookies;
-                pairingCode = null; // one-time pairing code
+            }
+            if (rejection != 0) {
+                reply(x, rejection, rejection == 400
+                        ? "{\"error\":\"youtube_music_session_cookie_missing\"}"
+                        : "{\"error\":\"invalid_or_expired_pairing_code\"}");
+                return;
             }
             reply(x, 200, "{\"ok\":true}");
         } catch (Exception e) {
