@@ -86,7 +86,8 @@ public final class WidgetRenderer {
         int top = Math.max(cover, 24);
         int barY = pad + top + 6;
         int h = barY + 3 + (cfg.showTimestamps ? 4 + c.lineHeight() : 0) + pad;
-        int lyrH = lyr ? 30 : 0;
+        boolean credit = lyr && "lrc.red".equals(s.lyricsSource);
+        int lyrH = lyr ? (credit ? 42 : 30) : 0;
 
         int[] o = Draw.begin(c, cfg.anchor, cfg.offsetX, cfg.offsetY, cfg.scale, w, h + lyrH, a);
         int x = o[0], y = o[1];
@@ -125,6 +126,10 @@ public final class WidgetRenderer {
                 if (lyricIdx + 1 < s.lyrics.size()) {
                     String nx = lyricText(s.lyrics, lyricIdx + 1);
                     c.text(c.trim(nx, lw), x + pad, ly + 16, argb(C_TIME, a255(a)), true);
+                }
+                if (credit) {
+                    String attribution = c.trim("Lyrics from lrc.red · https://lrc.red", lw);
+                    c.text(attribution, x + pad, ly + 28, argb(C_TIME, a255(a * 0.8f)), true);
                 }
             } finally {
                 c.lyricMode(false);
