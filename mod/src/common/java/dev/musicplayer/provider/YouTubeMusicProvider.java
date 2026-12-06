@@ -5,7 +5,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.musicplayer.model.Platform;
-import dev.musicplayer.audio.YouTubeMusicAudio;
 import dev.musicplayer.model.Track;
 import dev.musicplayer.net.SafeHttp;
 import dev.musicplayer.util.T;
@@ -36,13 +35,7 @@ public final class YouTubeMusicProvider implements MusicProvider {
     private volatile Runnable finished;
     private volatile Consumer<String> errorSink;
     private volatile String playingId;
-    private volatile long durationMs;
-    private volatile long progressMs;
-    private volatile long progressAt;
-    private volatile boolean playing;
     private volatile float volume = 0.8f;
-    private volatile boolean completionSent;
-    private volatile long ignoreEndedUntil;
 
     @Override public Platform platform() { return Platform.YOUTUBE_MUSIC; }
     @Override public boolean isLoggedIn() { return YouTubeMusicBridge.connected(); }
@@ -51,7 +44,7 @@ public final class YouTubeMusicProvider implements MusicProvider {
 
     @Override public void logout() {
         stop();
-        YouTubeMusicBridge.command("stop", null);
+        YouTubeMusicPlayback.stop();
         YouTubeMusicBridge.clearSession();
     }
 
@@ -242,94 +235,28 @@ public final class YouTubeMusicProvider implements MusicProvider {
     }
 
     @Override public CompletableFuture<Void> play(Track track) {
-        if (!isLoggedIn()) return CompletableFuture.failedFuture(new IOException("Connect Chrome to YouTube Music first."));
-        long heartbeatAge = System.currentTimeMillis() - YouTubeMusicBridge.browserStateAt();
-        if (YouTubeMusicBridge.browserStateAt() == 0L || heartbeatAge > 15000L)
-            return CompletableFuture.failedFuture(new IOException("Keep the signed-in YouTube Music tab open in Chrome."));
+        if (!isLoggedIn()) return CompletableFuture.failedFuture(new IOException("Сначала подключи сессию YouTube Music через расширение."));
         return Background.run(() -> {
+            YouTubeMusicPlayback.play(track.id());
             playingId = track.id();
-            durationMs = track.durationMs();
-            progressMs = 0;
-            progressAt = System.currentTimeMillis();
-            completionSent = false;
-            ignoreEndedUntil = System.currentTimeMillis() + 1500L;
-            playing = true;
-            YouTubeMusicAudio.start();
-            YouTubeMusicAudio.setVolume(volume);
-            YouTubeMusicBridge.command("play", track.id());
             return null;
         });
     }
 
     @Override public void stop() {
-        if (playing) YouTubeMusicBridge.command("stop", null);
-        YouTubeMusicAudio.stop();
-        playing = false; playingId = null; progressMs = 0; completionSent = false;
-    }
-    @Override public void pause() {
-        if (!playing) return;
-        progressMs = positionMs(); progressAt = System.currentTimeMillis(); playing = false;
-        YouTubeMusicBridge.command("pause", null);
-        YouTubeMusicAudio.pause();
-    }
-    @Override public void resume() {
-        if (playingId == null || playing) return;
-        progressAt = System.currentTimeMillis(); playing = true;
-        YouTubeMusicBridge.command("resume", null);
-        YouTubeMusicAudio.resume();
-    }
-    @Override public void seek(long ms) {
-        progressMs = Math.max(0, ms); progressAt = System.currentTimeMillis();
-        YouTubeMusicBridge.command("seek", Long.toString(progressMs / 1000L));
-    }
-    private boolean syncBrowserState() {
-        JsonObject state = YouTubeMusicBridge.browserState();
-        long age = System.currentTimeMillis() - YouTubeMusicBridge.browserStateAt();
-        if (state == null || age > 15000L) {
-            if (YouTubeMusicBridge.browserStateAt() > 0L && age > 15000L) playing = false;
-            return false;
-        }
-        try {
-            String browserTrack = state.has("videoId") ? state.get("videoId").getAsString() : "";
-            if (playingId != null && !playingId.equals(browserTrack)) return false;
-            progressMs = Math.max(0L, Math.round(state.get("currentTime").getAsDouble() * 1000.0));
-            if (state.has("duration") && state.get("duration").getAsDouble() > 0)
-                durationMs = Math.round(state.get("duration").getAsDouble() * 1000.0);
-            boolean ended = state.has("ended") && state.get("ended").getAsBoolean();
-            if (ended && System.currentTimeMillis() < ignoreEndedUntil) return false;
-            boolean paused = state.get("paused").getAsBoolean();
-            progressAt = System.currentTimeMillis();
-            playing = !paused && !ended;
-            if (ended && !completionSent) {
-                completionSent = true;
-                playing = false;
-                Runnable callback = finished;
-                if (callback != null) callback.run();
-            }
-            return true;
-        } catch (RuntimeException ignored) {
-            return false;
-        }
+        YouTubeMusicPlayback.stop();
+        playingId = null;
     }
 
-    @Override public long positionMs() {
-        if (syncBrowserState()) return progressMs;
-        long pos = progressMs + (playing ? Math.max(0, System.currentTimeMillis() - progressAt) : 0);
-        if (durationMs > 0 && pos >= durationMs && playing && !completionSent) {
-            completionSent = true; playing = false;
-            Runnable callback = finished; if (callback != null) callback.run();
-        }
-        return pos;
-    }
-    @Override public boolean isPlaying() {
-        syncBrowserState();
-        return playing;
-    }
+    @Override public void pause() { YouTubeMusicPlayback.pause(); }
+    @Override public void resume() { YouTubeMusicPlayback.resume(); }
+    @Override public void seek(long ms) { YouTubeMusicPlayback.seek(ms); }
+    @Override public long positionMs() { return YouTubeMusicPlayback.positionMs(); }
+    @Override public boolean isPlaying() { return YouTubeMusicPlayback.isPlaying(); }
     @Override public void setVolume(float v) {
         volume = Math.max(0f, Math.min(1f, v));
-        YouTubeMusicBridge.command("volume", "1.0");
-        YouTubeMusicAudio.setVolume(volume);
+        YouTubeMusicPlayback.setVolume(volume);
     }
-    @Override public void onFinished(Runnable r) { finished = r; }
+    @Override public void onFinished(Runnable r) { finished = r; YouTubeMusicPlayback.onFinished(r); }
     @Override public void onAudioError(Consumer<String> c) { errorSink = c; }
 }
