@@ -4,7 +4,7 @@ This unpacked Chrome extension connects an already signed-in YouTube Music tab t
 
 ## What it does
 
-- Reads only the authentication cookies applicable to `music.youtube.com` that the local provider needs (`SAPISID` / `__Secure-3PAPISID`).
+- Reads only the authentication cookies applicable to `music.youtube.com` that the local provider needs (`SAPISID`, `__Secure-1PAPISID`, or `__Secure-3PAPISID`).
 - Sends them to Overtone over loopback HTTP at `127.0.0.1:43822`; the game keeps them in memory only.
 - Runs a content script on `music.youtube.com` and routes local playback polling through the extension service worker (avoids cross-origin requests from the YouTube page).
 - Supports opening a selected track and basic play, pause, seek and volume commands.
@@ -27,7 +27,7 @@ The pairing code expires after three minutes and is disabled after five incorrec
 
 - The bridge binds only to `127.0.0.1:43822`.
 - Cookie values are never written to disk by Overtone and are not sent to a remote server.
-- Only the two supported auth-cookie names are read and forwarded; the full cookie jar is not exported.
+- Only the supported YouTube auth-cookie names are read and forwarded; the full cookie jar is not exported.
 - Disconnecting in Overtone or closing the game clears the in-memory session.
 - A session cookie is equivalent to an account credential. Never share it, export it, paste it into chat, or install a modified copy of this extension.
 
