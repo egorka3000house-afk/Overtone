@@ -52,7 +52,6 @@ public final class YouTubeMusicProvider implements MusicProvider {
         stop();
         YouTubeMusicBridge.command("stop", null);
         YouTubeMusicBridge.clearSession();
-        GoogleOAuth.logout();
     }
 
     @Override public CompletableFuture<List<Track>> search(String query) {
