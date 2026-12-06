@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Overtone + YouTube Music",
   "version": "0.1.0",
-  "description": "Connects your YouTube Music browser session to Overtone through a loopback-only connection.",
+  "description": "Подключает сессию YouTube Music к Overtone через локальное соединение.",
   "permissions": [
     "cookies",
     "tabCapture",
@@ -16,7 +16,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Connect Overtone"
+    "default_title": "Подключить Overtone"
   },
   "content_scripts": [
     {
