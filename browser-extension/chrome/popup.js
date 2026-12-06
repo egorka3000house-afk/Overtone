@@ -9,7 +9,9 @@ function explainError(error) {
     youtube_music_session_cookie_missing: "В этом профиле Chrome не найдена авторизационная cookie YouTube. Открой music.youtube.com, проверь, что ты вошёл именно на YouTube Music, и повтори подключение.",
     invalid_request: "YouTube Music не передал корректную сессию. Обнови вкладку music.youtube.com и повтори попытку."
   };
-  return messages[error?.message] || error?.message || "Не удалось подключиться. Убедись, что Overtone запущен и открыт экран YouTube Music.";
+  const message = error?.message || "";
+  const code = Object.keys(messages).find(key => message.startsWith(key));
+  return code ? messages[code] + message.slice(code.length).replace(/^:\\s*/, "") : message || "Не удалось подключиться. Убедись, что Overtone запущен и открыт экран YouTube Music.";
 }
 
 async function requestJson(path, options = {}) {
