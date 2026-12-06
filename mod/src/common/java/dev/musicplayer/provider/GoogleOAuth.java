@@ -73,6 +73,23 @@ public final class GoogleOAuth {
         callbackServer = callback;
         pending = true;
         callback.start();
+        String expectedState = state;
+        Thread timeout = new Thread(() -> {
+            try { Thread.sleep(180_000L); } catch (InterruptedException ignored) { return; }
+            synchronized (GoogleOAuth.class) {
+                if (pending && expectedState.equals(state)) {
+                    pending = false;
+                    state = null;
+                    verifier = null;
+                    lastError = "Время ожидания входа Google истекло. Повтори попытку.";
+                    HttpServer active = callbackServer;
+                    callbackServer = null;
+                    if (active != null) active.stop(0);
+                }
+            }
+        }, "overtone-google-oauth-timeout");
+        timeout.setDaemon(true);
+        timeout.start();
 
         String url = AUTH_ENDPOINT
                 + "?client_id=" + enc(CLIENT_ID)
