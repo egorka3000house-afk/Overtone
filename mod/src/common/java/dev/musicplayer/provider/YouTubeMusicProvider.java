@@ -49,6 +49,7 @@ public final class YouTubeMusicProvider implements MusicProvider {
 
     @Override public void logout() {
         stop();
+        YouTubeMusicBridge.command("stop", null);
         YouTubeMusicBridge.clearSession();
     }
 
