@@ -434,7 +434,6 @@ public final class WorldLyricsRenderer {
             addWords(credit, font, "Lyrics from lrc.red · https://lrc.red", 1L);
             extras.add(credit);
          }
-         credit.wallStart = now;
       }
       if (lines != lastLines) {
          lastLines = lines;
