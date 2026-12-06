@@ -61,19 +61,32 @@ jobs:
       - name: Build every supported loader and Minecraft version
         working-directory: mod
         run: bash ./gradlew --parallel buildAll
+      - name: Upload mod JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: overtone-mod-jars
+          path: mod/dist/*.jar
+          if-no-files-found: error
+          retention-days: 1
 
   package:
-    needs: changes
-    if: needs.changes.outputs.extension == 'true' || needs.changes.outputs.mod == 'true' || github.event_name == 'workflow_dispatch'
+    needs: [changes, build]
+    if: always() && needs.changes.result == 'success' && (needs.changes.outputs.extension == 'true' || needs.changes.outputs.mod == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
       - name: Check out branch
         uses: actions/checkout@v4
       - name: Prepare artifact directory
         run: mkdir -p mod/dist
+      - name: Download mod JARs
+        if: needs.build.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: overtone-mod-jars
+          path: mod/dist
       - name: Package Chrome companion
         run: zip -qr mod/dist/overtone-plus-youm-chrome.zip browser-extension/chrome
-      - name: Upload Chrome companion
+      - name: Upload Chrome-only artifact
         if: needs.changes.outputs.mod != 'true' && github.event_name != 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
@@ -82,7 +95,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Upload complete Overtone build
-        if: needs.changes.outputs.mod == 'true' || github.event_name == 'workflow_dispatch'
+        if: needs.build.result == 'success' && (needs.changes.outputs.mod == 'true' || github.event_name == 'workflow_dispatch')
         uses: actions/upload-artifact@v4
         with:
           name: overtone-plus-youm-build
