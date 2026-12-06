@@ -53,6 +53,14 @@ public final class PlayerConfig {
     /** KuGou: неофициальный API китайского сервиса, поэтому по умолчанию выключено. */
     public boolean kugouLyrics = false;
 
+    /** lrc.red: нужен контактный email для обязательного User-Agent и ссылка-атрибуция в интерфейсе. */
+    public String lrcRedContactEmail = "";
+
+    /** Musixmatch: включать только с API-планом, разрешающим полные тексты в стороннем приложении. */
+    public boolean musixmatchLyrics = false;
+    /** Персональный API-ключ Musixmatch. Не публикуйте его и не добавляйте в Git. */
+    public String musixmatchApiKey = "";
+
     public boolean discordPresence = true;
     /** Значок в табе у других игроков с Overtone и возможность позвать тебя в «наушник». */
     public boolean shareVisible = true;
@@ -126,6 +134,8 @@ public final class PlayerConfig {
         if (waveAccent == null) waveAccent = d.waveAccent;
         if (customAccent < 0 || customAccent > 0xFFFFFF) customAccent = -1;
         if (audioDevice == null) audioDevice = "";
+        if (lrcRedContactEmail == null) lrcRedContactEmail = "";
+        if (musixmatchApiKey == null) musixmatchApiKey = "";
         if (windowAnim == null) windowAnim = d.windowAnim;
         if (snowMode == null) snowMode = SnowMode.SEASON;
         if (settingsVersion < 1) {            // одноразовый перенос: старое значение по умолчанию (true) больше не навязываем
