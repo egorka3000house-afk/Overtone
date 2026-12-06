@@ -120,7 +120,7 @@ public final class YouTubeMusicBridge {
     }
 
     private static void next(HttpExchange x) throws IOException {
-        if (!musicPageCors(x)) { reply(x, 403, "{}"); return; }
+        if (!cors(x)) { reply(x, 403, "{}"); return; }
         if (!"GET".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 405, "{}"); return; }
         JsonObject command = COMMANDS.poll();
         reply(x, 200, command == null ? "{}" : command.toString());
@@ -144,12 +144,6 @@ public final class YouTubeMusicBridge {
         return true;
     }
 
-    private static boolean musicPageCors(HttpExchange x) {
-        String origin = x.getRequestHeaders().getFirst("Origin");
-        if (!"https://music.youtube.com".equals(origin)) return false;
-        allowOrigin(x, origin);
-        return true;
-    }
 
     private static void allowOrigin(HttpExchange x, String origin) {
         x.getResponseHeaders().set("Access-Control-Allow-Origin", origin);
