@@ -636,6 +636,8 @@
   "overtone.err.code_denied": "Вход отклонён на странице Яндекса",
   "overtone.err.code_expired": "Код истёк, нажмите «Войти по коду» ещё раз",
   "overtone.player.shift": "Сдвиг %s с",
+  "overtone.player.lyrics_correct": "Верный",
+  "overtone.player.lyrics_incorrect": "Ошибка",
   "overtone.player.lyrics_own": "Свой текст",
   "overtone.player.lyrics_own_remove": "Убрать свой текст",
   "overtone.status.lyrics_drop_hint": "Перетащите файл .lrc, .ttml или .txt в окно плеера — он станет текстом этой песни",
