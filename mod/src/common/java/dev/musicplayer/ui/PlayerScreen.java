@@ -1431,6 +1431,18 @@ public class PlayerScreen extends ModScreen {
         Btn reset = btn(Kind.GHOST, shiftLabelX + shiftLabelW + 22, y, 14, 12, "×", Icon.NONE, mx -> TrackLyrics.resetShift(ctl.current));
         reset.visible = () -> TrackLyrics.shiftMs(ctl.current) != 0;
 
+        int ratingX = shiftLabelX + shiftLabelW + 42;
+        int goodW = font.width(T.get("player.lyrics_correct")) + 12;
+        int badW = font.width(T.get("player.lyrics_incorrect")) + 12;
+        Btn good = btn(Kind.GHOST, ratingX, y, goodW, 12, T.get("player.lyrics_correct"), Icon.NONE,
+                mx -> TrackLyrics.setLyricsRating(ctl.current, 1));
+        good.visible = () -> ctl.current != null && !ctl.lyrics.isEmpty();
+        good.on = () -> TrackLyrics.lyricsRating(ctl.current) == 1;
+        Btn bad = btn(Kind.GHOST, ratingX + goodW + 2, y, badW, 12, T.get("player.lyrics_incorrect"), Icon.NONE,
+                mx -> TrackLyrics.setLyricsRating(ctl.current, -1));
+        bad.visible = () -> ctl.current != null && !ctl.lyrics.isEmpty();
+        bad.on = () -> TrackLyrics.lyricsRating(ctl.current) == -1;
+
         String add = T.get("player.lyrics_own"), remove = T.get("player.lyrics_own_remove");
         int w = Math.max(font.width(add), font.width(remove)) + 14;
         Btn own = btn(Kind.GHOST, rx + rw - w, y, w, 12, add, Icon.NONE, mx -> ctl.status = T.get("status.lyrics_drop_hint"));
