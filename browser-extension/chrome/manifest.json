@@ -12,7 +12,8 @@
   "host_permissions": [
     "https://music.youtube.com/*",
     "http://127.0.0.1:43822/*",
-    "https://www.youtube.com/*"
+    "https://www.youtube.com/*",
+    "https://*.youtube.com/*"
   ],
   "action": {
     "default_popup": "popup.html",
