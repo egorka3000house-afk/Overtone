@@ -94,8 +94,10 @@ public final class YouTubeMusicPlayback {
                         url = client.transformPlaybackUri(aac.getUrl(), url);
                     }
                     return downloadAac(http, url);
-                } catch (Exception error) {
-                    lastError = error;
+                } catch (Throwable error) {
+                    // youtube-source declares CannotBeLoaded outside the Exception hierarchy.
+                    if (error instanceof Error fatal) throw fatal;
+                    lastError = new Exception(error);
                 }
             }
         }
