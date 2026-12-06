@@ -99,6 +99,7 @@ public class PlayerScreen extends ModScreen {
     private boolean draggingVolume, draggingSeek;
     private boolean addAccountMode;
     private boolean codeBuilt;
+    private boolean youtubePairingBuilt;
     private int chipEnd;
     /** Список сохранённых аккаунтов читается с диска один раз при построении экрана, а не каждый кадр. */
     private java.util.List<TokenStore.Account> savedAccounts = java.util.List.of();
@@ -148,6 +149,7 @@ public class PlayerScreen extends ModScreen {
         built = modeNow();
         // после входа экран уже не LOGIN; без сброса флаг навсегда расходился с tick() и окно пересобиралось каждый тик
         codeBuilt = built == Mode.LOGIN && ctl.yandexCode != null;
+        youtubePairingBuilt = built == Mode.LOGIN && ctl.youtubeMusicPairingCode != null;
         builtAt = System.nanoTime();
         accountBuilt = accountState();
         String oldQuery = searchBox != null ? searchBox.getValue() : SessionState.get().query;
@@ -224,8 +226,12 @@ public class PlayerScreen extends ModScreen {
             tokenBox.setValue(ctl.spotify.savedClientId());
         } else if (ctl.platform == Platform.YOUTUBE_MUSIC) {
             int cx = px + pw / 2, w = 280;
-            btn(Kind.PRIMARY, cx - w / 2, py + 62, w, 24, T.get("login.ytm_pair"), Icon.NONE, mx -> ctl.loginYouTubeMusic());
-            btn(Kind.GHOST, cx - w / 2, py + 92, w, 20, T.get("login.ytm_cancel"), Icon.NONE, mx -> ctl.cancelYouTubeMusicPairing());
+            if (ctl.youtubeMusicPairingCode == null) {
+                btn(Kind.PRIMARY, cx - w / 2, py + 126, w, 24, T.get("login.ytm_pair"), Icon.NONE, mx -> ctl.loginYouTubeMusic());
+            } else {
+                // Код больше не перекрывается кнопкой запуска; отмена находится ниже области кода.
+                btn(Kind.GHOST, cx - w / 2, py + 144, w, 20, T.get("login.ytm_cancel"), Icon.NONE, mx -> ctl.cancelYouTubeMusicPairing());
+            }
         }
         addSettingsButton();
     }
@@ -713,7 +719,9 @@ public class PlayerScreen extends ModScreen {
         int account = accountState();
         if (linkOpen && account != accountBuilt) linkOpen = false;
         boolean codeNow = ctl.yandexCode != null && built == Mode.LOGIN;
+        boolean youtubeCodeNow = ctl.youtubeMusicPairingCode != null && built == Mode.LOGIN;
         if (modeNow() != built || account != accountBuilt || codeNow != codeBuilt
+                || youtubeCodeNow != youtubePairingBuilt
                 || (built == Mode.MAIN && viewSig() != builtSig)) rebuildWidgets();
     }
 
@@ -724,6 +732,24 @@ public class PlayerScreen extends ModScreen {
         if (draggingVolume) { setVolumeFromMouse(mouseX); return true; }
         if (draggingSeek) { seekFrac = clamp01((mouseX - rx) / rw); return true; }
         return super.onDrag(ex, ey, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 1 && built == Mode.LOGIN && ctl.platform == Platform.YOUTUBE_MUSIC) {
+            String pairing = ctl.youtubeMusicPairingCode;
+            if (pairing != null) {
+                int cx = px + pw / 2;
+                int codeWidth = Math.round(font.width(pairing) * 2.2f);
+                int left = cx - codeWidth / 2 - 5;
+                int right = cx + codeWidth / 2 + 5;
+                if (mouseX >= left && mouseX <= right && mouseY >= py + 72 && mouseY <= py + 101) {
+                    PlayerController.copyToClipboard(pairing);
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
