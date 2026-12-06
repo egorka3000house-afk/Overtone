@@ -142,6 +142,7 @@ public final class YouTubeMusicBridge {
 
     private static void audio(HttpExchange x) throws IOException {
         if (!cors(x)) { reply(x, 403, "{}"); return; }
+        if ("OPTIONS".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 204, ""); return; }
         if (!"POST".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 405, "{}"); return; }
         byte[] pcm = x.getRequestBody().readNBytes(65537);
         if (pcm.length == 0 || pcm.length > 65536 || (pcm.length & 3) != 0) {
