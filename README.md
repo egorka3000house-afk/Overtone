@@ -1,6 +1,6 @@
 # Overtone+Youm — установка и первый запуск
 
-> **Версия с поддержкой YouTube Music.** Эта инструкция относится к ветке [`feature/youtube-music-overtone-plus-youm`](https://github.com/egorka3000house-afk/Overtone/tree/feature/youtube-music-overtone-plus-youm). Она дополняет основную документацию Overtone ниже. Основная ветка `main` не изменяется.
+> **Версия с поддержкой YouTube Music.** Эта инструкция относится к ветке [`feature/youtube-music-native-audio`](https://github.com/egorka3000house-afk/Overtone/tree/feature/youtube-music-native-audio). Она дополняет основную документацию Overtone ниже. Основная ветка `main` не изменяется.
 
 ## Что понадобится
 
@@ -13,12 +13,12 @@
 
 ## Шаг 1. Скачать Overtone+Youm
 
-1. Откройте [сборки ветки Overtone+Youm в GitHub Actions](https://github.com/egorka3000house-afk/Overtone/actions/workflows/overtone-plus-youm-build.yml?query=branch%3Afeature/youtube-music-overtone-plus-youm).
+1. Откройте [сборки ветки Overtone+Youm в GitHub Actions](https://github.com/egorka3000house-afk/Overtone/actions/workflows/overtone-plus-youm-build.yml?query=branch%3Afeature/youtube-music-native-audio).
 2. Выберите самый свежий запуск со статусом **Success**.
 3. Внизу страницы запуска найдите раздел **Artifacts** и скачайте архив сборки (название начинается с `overtone-plus-youm`).
 4. Распакуйте скачанный ZIP в удобную папку.
 
-Артефакты сборки разделены по операционным системам: `overtone-plus-youm-build-windows`, `overtone-plus-youm-build-linux` и `overtone-plus-youm-build-macos`. Скачайте вариант для своей ОС. Внутри находятся JAR-файлы для разных версий Minecraft и загрузчиков, а также ZIP с расширением Chrome. В каждый JAR включены только нативные аудиобиблиотеки выбранной ОС.
+Скачайте единый архив `overtone-plus-youm-build`. Внутри находятся JAR-файлы для разных версий Minecraft и загрузчиков, а также ZIP с расширением Chrome. YouTube Music использует встроенный AAC-декодер мода, поэтому отдельные нативные аудиобиблиотеки для разных ОС не требуются.
 
 ![Схема скачивания и установки мода](docs/images/01-install-mod.svg)
 
