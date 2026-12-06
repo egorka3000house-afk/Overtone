@@ -17,6 +17,8 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -27,7 +29,9 @@ import java.util.function.Consumer;
  */
 public final class YouTubeMusicProvider implements MusicProvider {
     private static final String API = "https://music.youtube.com/youtubei/v1/";
-    private static final String CLIENT_VERSION = "1.20250310.01.00";
+    private static final String FALLBACK_CLIENT_VERSION = "1.20250310.01.00";
+    private static final Pattern API_KEY = Pattern.compile("\\\"INNERTUBE_API_KEY\\\"\\s*:\\s*\\\"([^\\\"]+)");
+    private static final Pattern CLIENT_VERSION_PATTERN = Pattern.compile("\\\"INNERTUBE_CLIENT_VERSION\\\"\\s*:\\s*\\\"([^\\\"]+)");
     private static final SafeHttp HTTP = new SafeHttp(Set.of("youtube.com"));
     private volatile Runnable finished;
     private volatile Consumer<String> errorSink;
@@ -65,10 +69,20 @@ public final class YouTubeMusicProvider implements MusicProvider {
         String sapisid = cookie(cookies, "SAPISID");
         if (sapisid == null) sapisid = cookie(cookies, "__Secure-3PAPISID");
         if (sapisid == null) throw new IOException("YouTube Music session cookie is missing. Reconnect Chrome.");
+        Map<String, String> headers = Map.of(
+                "Cookie", cookies,
+                "User-Agent", SafeHttp.BROWSER_UA,
+                "Accept-Language", "en-US,en;q=0.9"
+        );
+        String homepage = HTTP.get("https://music.youtube.com/", headers);
+        String apiKey = match(API_KEY, homepage);
+        String clientVersion = match(CLIENT_VERSION_PATTERN, homepage);
+        if (clientVersion.isBlank()) clientVersion = FALLBACK_CLIENT_VERSION;
+        if (apiKey.isBlank()) throw new IOException("Could not read YouTube Music web API configuration. Update the Chrome companion or try again.");
         long now = System.currentTimeMillis() / 1000L;
         String auth = "SAPISIDHASH " + now + "_" + sha1(now + " " + sapisid + " https://music.youtube.com");
-        JsonObject body = JsonParser.parseString("{\"context\":{\"client\":{\"clientName\":\"WEB_REMIX\",\"clientVersion\":\"" + CLIENT_VERSION + "\",\"hl\":\"en\",\"gl\":\"US\"}}," + payload.substring(1)).getAsJsonObject();
-        SafeHttp.Reply reply = HTTP.send("POST", API + endpoint + "?prettyPrint=false", Map.of(
+        JsonObject body = JsonParser.parseString("{\"context\":{\"client\":{\"clientName\":\"WEB_REMIX\",\"clientVersion\":\"" + clientVersion + "\",\"hl\":\"en\",\"gl\":\"US\"}}," + payload.substring(1)).getAsJsonObject();
+        SafeHttp.Reply reply = HTTP.send("POST", API + endpoint + "?key=" + apiKey + "&prettyPrint=false", Map.of(
                 "Content-Type", "application/json",
                 "Origin", "https://music.youtube.com",
                 "Referer", "https://music.youtube.com/",
@@ -79,6 +93,11 @@ public final class YouTubeMusicProvider implements MusicProvider {
         ), body.toString());
         if (reply.status() / 100 != 2) throw new IOException("YouTube Music returned HTTP " + reply.status() + ".");
         return JsonParser.parseString(reply.body()).getAsJsonObject();
+    }
+
+    private static String match(Pattern pattern, String input) {
+        Matcher matcher = pattern.matcher(input == null ? "" : input);
+        return matcher.find() ? matcher.group(1) : "";
     }
 
     private static String cookie(String header, String name) {
