@@ -87,7 +87,8 @@ public final class LyricsService {
 
         List<CompletableFuture<List<LyricLine>>> synced = new ArrayList<>();
         Map<CompletableFuture<List<LyricLine>>, String> names = new java.util.IdentityHashMap<>();
-        CompletableFuture<List<LyricLine>> platformSynced = guard(source.lyrics(t, true), SOURCE_TIMEOUT_SECONDS);
+        CompletableFuture<List<LyricLine>> platformSynced = c.platformLyrics
+                ? guard(source.lyrics(t, true), SOURCE_TIMEOUT_SECONDS) : done(List.of());
         synced.add(platformSynced);
         names.put(platformSynced, "platform");
         if (online && c.amllLyrics) {
@@ -114,7 +115,8 @@ public final class LyricsService {
             synced.add(kugou);
             names.put(kugou, "KuGou");
         }
-        CompletableFuture<List<LyricLine>> platformPlain = guard(source.lyrics(t, false), SOURCE_TIMEOUT_SECONDS);
+        CompletableFuture<List<LyricLine>> platformPlain = c.platformLyrics
+                ? guard(source.lyrics(t, false), SOURCE_TIMEOUT_SECONDS) : done(List.of());
         names.put(platformPlain, "platform");
 
         List<CompletableFuture<List<LyricLine>>> plain = List.of(platformPlain, lrclib);
