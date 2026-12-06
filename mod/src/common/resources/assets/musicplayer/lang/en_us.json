@@ -636,6 +636,8 @@
   "overtone.err.code_denied": "Login was declined on the Yandex page",
   "overtone.err.code_expired": "The code expired, press \"Log in with a code\" again",
   "overtone.player.shift": "Shift %s s",
+  "overtone.player.lyrics_correct": "Correct",
+  "overtone.player.lyrics_incorrect": "Incorrect",
   "overtone.player.lyrics_own": "Own lyrics",
   "overtone.player.lyrics_own_remove": "Remove own lyrics",
   "overtone.status.lyrics_drop_hint": "Drop an .lrc, .ttml or .txt file into the player window — it becomes the lyrics of this song",
