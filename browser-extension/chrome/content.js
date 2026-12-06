@@ -56,6 +56,7 @@ async function poll() {
   try {
     const video = document.querySelector("video");
     const state = video ? {
+      videoId: new URLSearchParams(location.search).get("v") || "",
       currentTime: Number(video.currentTime) || 0,
       duration: Number(video.duration) || 0,
       paused: Boolean(video.paused),
