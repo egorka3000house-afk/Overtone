@@ -55,14 +55,14 @@ async function poll() {
   busy = true;
   try {
     const video = document.querySelector("video");
-    const state = video ? {
+    const state = {
       videoId: new URLSearchParams(location.search).get("v") || "",
-      currentTime: Number(video.currentTime) || 0,
-      duration: Number(video.duration) || 0,
-      paused: Boolean(video.paused),
-      ended: Boolean(video.ended),
-      volume: Number(video.volume) || 0
-    } : null;
+      currentTime: video ? Number(video.currentTime) || 0 : 0,
+      duration: video ? Number(video.duration) || 0 : 0,
+      paused: video ? Boolean(video.paused) : true,
+      ended: video ? Boolean(video.ended) : false,
+      volume: video ? Number(video.volume) || 0 : 1
+    };
     const command = await chrome.runtime.sendMessage({ type: "overtone-poll", state });
     await applyCommand(command);
   } catch (_) {
