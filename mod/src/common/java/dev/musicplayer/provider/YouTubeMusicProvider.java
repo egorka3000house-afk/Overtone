@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.musicplayer.model.Platform;
+import dev.musicplayer.audio.YouTubeMusicAudio;
 import dev.musicplayer.model.Track;
 import dev.musicplayer.net.SafeHttp;
 import dev.musicplayer.util.T;
@@ -253,6 +254,8 @@ public final class YouTubeMusicProvider implements MusicProvider {
             completionSent = false;
             ignoreEndedUntil = System.currentTimeMillis() + 1500L;
             playing = true;
+            YouTubeMusicAudio.start();
+            YouTubeMusicAudio.setVolume(volume);
             YouTubeMusicBridge.command("play", track.id());
             return null;
         });
@@ -260,17 +263,20 @@ public final class YouTubeMusicProvider implements MusicProvider {
 
     @Override public void stop() {
         if (playing) YouTubeMusicBridge.command("stop", null);
+        YouTubeMusicAudio.stop();
         playing = false; playingId = null; progressMs = 0; completionSent = false;
     }
     @Override public void pause() {
         if (!playing) return;
         progressMs = positionMs(); progressAt = System.currentTimeMillis(); playing = false;
         YouTubeMusicBridge.command("pause", null);
+        YouTubeMusicAudio.pause();
     }
     @Override public void resume() {
         if (playingId == null || playing) return;
         progressAt = System.currentTimeMillis(); playing = true;
         YouTubeMusicBridge.command("resume", null);
+        YouTubeMusicAudio.resume();
     }
     @Override public void seek(long ms) {
         progressMs = Math.max(0, ms); progressAt = System.currentTimeMillis();
@@ -322,6 +328,7 @@ public final class YouTubeMusicProvider implements MusicProvider {
     @Override public void setVolume(float v) {
         volume = Math.max(0f, Math.min(1f, v));
         YouTubeMusicBridge.command("volume", Float.toString(volume));
+        YouTubeMusicAudio.setVolume(volume);
     }
     @Override public void onFinished(Runnable r) { finished = r; }
     @Override public void onAudioError(Consumer<String> c) { errorSink = c; }
