@@ -13,10 +13,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-/**
- * Loopback-only pairing bridge for the optional Chrome companion extension.
- * YouTube session cookies are kept in memory and are never written to disk or sent remotely.
- */
+/** Loopback-only bridge. YouTube cookies remain in memory and are sent only from Chrome to localhost. */
 public final class YouTubeMusicBridge {
     public static final int PORT = 43822;
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -33,7 +30,7 @@ public final class YouTubeMusicBridge {
     private YouTubeMusicBridge() {}
 
     public static synchronized String beginPairing() throws IOException {
-        stopServer();
+        ensureServer();
         pairingCode = String.format("%06d", RANDOM.nextInt(1_000_000));
         pairingExpiresAt = System.currentTimeMillis() + 180_000L;
         failedAttempts = 0;
@@ -42,13 +39,34 @@ public final class YouTubeMusicBridge {
         browserStateAt = 0L;
         COMMANDS.clear();
         command("stop", null);
+        return pairingCode;
+    }
+
+    /** Starts the local bridge for the Google sign-in flow; no manual pairing code is needed. */
+    public static synchronized void beginGoogleLogin() throws IOException {
+        ensureServer();
+        pairingCode = null;
+        pairingExpiresAt = 0L;
+        failedAttempts = 0;
+        cookieHeader = null;
+        browserState = null;
+        browserStateAt = 0L;
+        COMMANDS.clear();
+        command("stop", null);
+    }
+
+    private static synchronized void ensureServer() throws IOException {
+        if (server != null) return;
         HttpServer s = HttpServer.create(new InetSocketAddress("127.0.0.1", PORT), 0);
         s.createContext("/pair", YouTubeMusicBridge::pair);
+        s.createContext("/session", YouTubeMusicBridge::session);
+        s.createContext("/oauth/start", YouTubeMusicBridge::oauthStart);
+        s.createContext("/oauth/status", YouTubeMusicBridge::oauthStatus);
         s.createContext("/status", YouTubeMusicBridge::status);
         s.createContext("/disconnect", YouTubeMusicBridge::disconnect);
         s.createContext("/next", YouTubeMusicBridge::next);
         s.createContext("/state", YouTubeMusicBridge::state);
-        ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
+        ExecutorService worker = Executors.newCachedThreadPool(r -> {
             Thread t = new Thread(r, "overtone-youm-bridge");
             t.setDaemon(true);
             return t;
@@ -57,7 +75,6 @@ public final class YouTubeMusicBridge {
         s.start();
         server = s;
         executor = worker;
-        return pairingCode;
     }
 
     public static boolean connected() { return cookieHeader != null && !cookieHeader.isBlank(); }
@@ -65,7 +82,7 @@ public final class YouTubeMusicBridge {
     /** In-memory only. Callers must never log or persist this value. */
     static String cookieHeader() { return cookieHeader; }
 
-    /** Clears credentials but leaves the local command endpoint alive long enough to stop browser audio. */
+    /** Clears browser credentials but keeps OAuth authorization for the next Chrome session. */
     public static synchronized void clearSession() {
         cookieHeader = null;
         browserState = null;
@@ -77,6 +94,7 @@ public final class YouTubeMusicBridge {
 
     public static synchronized void disconnect() {
         clearSession();
+        GoogleOAuth.logout();
         COMMANDS.clear();
         stopServer();
     }
@@ -109,12 +127,11 @@ public final class YouTubeMusicBridge {
                     failedAttempts++;
                     rejection = 403;
                     if (failedAttempts >= 5) pairingCode = null;
-                } else if (cookies.isBlank() || cookies.length() > 32768
-                        || !(cookies.contains("SAPISID=") || cookies.contains("__Secure-1PAPISID=") || cookies.contains("__Secure-3PAPISID="))) {
+                } else if (!validCookies(cookies)) {
                     rejection = 400;
                 } else {
                     cookieHeader = cookies;
-                    pairingCode = null; // one-time pairing code
+                    pairingCode = null;
                     pairingExpiresAt = 0L;
                     failedAttempts = 0;
                 }
@@ -129,6 +146,54 @@ public final class YouTubeMusicBridge {
         } catch (Exception e) {
             reply(x, 400, "{\"error\":\"invalid_request\"}");
         }
+    }
+
+    private static void oauthStart(HttpExchange x) throws IOException {
+        if (!cors(x)) { reply(x, 403, "{\"error\":\"extension_origin_required\"}"); return; }
+        if ("OPTIONS".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 204, ""); return; }
+        if (!"POST".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 405, "{}"); return; }
+        try {
+            GoogleOAuth.begin();
+            reply(x, 200, "{\"ok\":true,\"authenticated\":" + GoogleOAuth.authenticated() + "}");
+        } catch (Exception e) {
+            reply(x, 500, "{\"error\":\"google_oauth_start_failed\"}");
+        }
+    }
+
+    private static void oauthStatus(HttpExchange x) throws IOException {
+        if (!cors(x)) { reply(x, 403, "{}"); return; }
+        reply(x, 200, "{\"authenticated\":" + GoogleOAuth.authenticated()
+                + ",\"pending\":" + GoogleOAuth.pending()
+                + ",\"error\":" + quote(GoogleOAuth.lastError()) + "}");
+    }
+
+    private static void session(HttpExchange x) throws IOException {
+        if (!cors(x)) { reply(x, 403, "{\"error\":\"extension_origin_required\"}"); return; }
+        if ("OPTIONS".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 204, ""); return; }
+        if (!"POST".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 405, "{}"); return; }
+        if (!GoogleOAuth.authenticated()) { reply(x, 403, "{\"error\":\"google_sign_in_required\"}"); return; }
+        byte[] raw = x.getRequestBody().readNBytes(65537);
+        if (raw.length > 65536) { reply(x, 413, "{}"); return; }
+        try {
+            JsonObject body = JsonParser.parseString(new String(raw, StandardCharsets.UTF_8)).getAsJsonObject();
+            String cookies = body.has("cookies") ? body.get("cookies").getAsString() : "";
+            if (!validCookies(cookies)) {
+                reply(x, 400, "{\"error\":\"youtube_music_session_cookie_missing\"}");
+                return;
+            }
+            cookieHeader = cookies;
+            pairingCode = null;
+            pairingExpiresAt = 0L;
+            reply(x, 200, "{\"ok\":true}");
+        } catch (Exception e) {
+            reply(x, 400, "{\"error\":\"invalid_request\"}");
+        }
+    }
+
+    private static boolean validCookies(String cookies) {
+        return cookies != null && !cookies.isBlank() && cookies.length() <= 32768
+                && (cookies.contains("SAPISID=") || cookies.contains("__Secure-1PAPISID=")
+                || cookies.contains("__Secure-3PAPISID="));
     }
 
     static JsonObject browserState() {
@@ -180,8 +245,8 @@ public final class YouTubeMusicBridge {
 
     private static void disconnect(HttpExchange x) throws IOException {
         if (!cors(x)) { reply(x, 403, "{}"); return; }
-        disconnect();
         reply(x, 200, "{\"ok\":true}");
+        disconnect();
     }
 
     private static boolean cors(HttpExchange x) {
@@ -191,6 +256,9 @@ public final class YouTubeMusicBridge {
         return true;
     }
 
+    private static String quote(String value) {
+        return "\"" + (value == null ? "" : value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ")) + "\"";
+    }
 
     private static void allowOrigin(HttpExchange x, String origin) {
         x.getResponseHeaders().set("Access-Control-Allow-Origin", origin);
