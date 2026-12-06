@@ -4,12 +4,6 @@ apply plugin: 'java'
 def t = new groovy.json.JsonSlurper().parse(rootProject.file('targets.json')).find { it.name == project.name }
 ext.target = t
 
-// Ship only native audio binaries for the selected desktop OS.
-def nativePlatform = providers.gradleProperty('overtone.nativePlatform').orElse('windows').get().toLowerCase()
-if (!(nativePlatform in ['windows', 'linux', 'macos'])) {
-    throw new GradleException("Unsupported overtone.nativePlatform '${nativePlatform}'. Use windows, linux or macos.")
-}
-
 configurations {
     youtubeRuntime
 }
@@ -17,7 +11,7 @@ configurations {
 // NeoForge pins Apache HttpClient 4.5.13; keep Lavaplayer compatible with that runtime.
 configurations.configureEach {
     resolutionStrategy.force 'org.apache.httpcomponents:httpclient:4.5.13'
-    // NeoForge also pins the Jackson line; Lavaplayer's newer optional API is compatible with it.
+    // NeoForge also pins the Jackson line; YouTube source's API is compatible with it.
     resolutionStrategy.force 'com.fasterxml.jackson.core:jackson-core:2.13.4'
     resolutionStrategy.force 'com.fasterxml.jackson.core:jackson-databind:2.13.4.2'
     resolutionStrategy.force 'com.fasterxml.jackson.core:jackson-annotations:2.13.4'
@@ -32,7 +26,7 @@ dependencies {
 
 group = 'dev.musicplayer'
 version = "${mod_version}-mc${t.label}-${t.loader}"
-base.archivesName = "overtone+youm-${nativePlatform}"
+base.archivesName = "overtone+youm"
 
 repositories {
     mavenCentral()
@@ -62,30 +56,16 @@ sourceSets.main {
     ].collect { rootProject.file(it) }
 }
 
-// Лицензии должны идти вместе с бинарником (MIT SpotifyMusicMod — обязательно)
+// The YouTube source manager is used only to resolve stream URLs. Audio decoding is
+// handled by Overtone's existing JAAD AAC decoder, so Lavaplayer's native codec binaries
+// are deliberately not shipped in the mod JAR.
 tasks.named('jar') {
     from {
         configurations.youtubeRuntime.collect { dependency -> dependency.isDirectory() ? dependency : zipTree(dependency) }
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
-    // Keep only the selected OS family. Other platforms' native decoders are not
-    // loaded by this installation and needlessly add tens of megabytes to every JAR.
-    if (nativePlatform == 'windows') {
-        exclude 'natives/linux-*/**', 'natives/darwin-*/**'
-    } else if (nativePlatform == 'linux') {
-        exclude 'natives/win-*/**', 'natives/darwin-*/**'
-    } else {
-        exclude 'natives/win-*/**', 'natives/linux-*/**'
-    }
-    // Keep only 64-bit desktop native builds; ARM and 32-bit binaries are unsupported.
-    exclude 'natives/linux-aarch32/**'
-    exclude 'natives/linux-aarch64/**'
-    exclude 'natives/linux-arm/**'
-    exclude 'natives/linux-armhf/**'
-    exclude 'natives/linux-musl-aarch64/**'
-    exclude 'natives/linux-x86/**'
-    exclude 'natives/win-x86/**'
+    exclude 'natives/**'
     from(rootProject.file('LICENSE'))
     from(rootProject.file('THIRD_PARTY_NOTICES.txt'))
     from(rootProject.file('LICENSE-SpotifyMusicMod.txt'))
