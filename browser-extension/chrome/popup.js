@@ -1,6 +1,5 @@
 const status = document.getElementById("status");
 const button = document.getElementById("connect");
-const captureButton = document.getElementById("capture");
 
 const AUTH_COOKIE_NAMES = new Set(["SAPISID", "__Secure-1PAPISID", "__Secure-3PAPISID"]);
 const BRIDGE = "http://127.0.0.1:43822";
@@ -59,20 +58,3 @@ button.addEventListener("click", async () => {
   }
 });
 
-captureButton.addEventListener("click", async () => {
-  captureButton.disabled = true;
-  status.textContent = "Запускаем передачу звука…";
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-    if (!tab?.id || !tab.url?.startsWith("https://music.youtube.com/")) {
-      throw new Error("Переключись на открытую вкладку YouTube Music и нажми эту кнопку ещё раз.");
-    }
-    const result = await chrome.runtime.sendMessage({ type: "overtone-start-capture", tabId: tab.id });
-    if (!result?.ok) throw new Error(result?.error || "Не удалось запустить захват звука.");
-    status.textContent = "Звук передаётся в Minecraft. Не закрывай вкладку YouTube Music.";
-  } catch (error) {
-    status.textContent = explainError(error);
-  } finally {
-    captureButton.disabled = false;
-  }
-});
