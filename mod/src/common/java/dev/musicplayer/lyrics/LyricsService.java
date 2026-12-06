@@ -209,7 +209,15 @@ public final class LyricsService {
     }
 
     private static boolean validForTrack(Track t, List<LyricLine> lines) {
-        return lines != null && !lines.isEmpty() && TrackMatch.scriptOk(t.title(), lines);
+        if (lines == null || lines.isEmpty() || !TrackMatch.scriptOk(t.title(), lines)) return false;
+        if (t.durationMs() > 0 && lines.get(0).timeMs() != LyricLine.UNSYNCED) {
+            long last = lines.get(lines.size() - 1).timeMs();
+            long duration = t.durationMs();
+            // Отсекаем таймкоды явно другой записи: текст не должен заканчиваться сильно за пределами трека
+            // или обрываться в самом начале относительно известной длительности.
+            if (last > duration + 15_000 || last < duration / 5) return false;
+        }
+        return true;
     }
 
     private static boolean isSynced(List<LyricLine> l) { return !l.isEmpty() && l.get(0).timeMs() != LyricLine.UNSYNCED; }
