@@ -327,7 +327,7 @@ public final class YouTubeMusicProvider implements MusicProvider {
     }
     @Override public void setVolume(float v) {
         volume = Math.max(0f, Math.min(1f, v));
-        YouTubeMusicBridge.command("volume", Float.toString(volume));
+        YouTubeMusicBridge.command("volume", "1.0");
         YouTubeMusicAudio.setVolume(volume);
     }
     @Override public void onFinished(Runnable r) { finished = r; }
