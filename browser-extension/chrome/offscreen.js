@@ -57,13 +57,13 @@ async function stopCapture() {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message?.type === "overtone-start-capture") {
+  if (message?.type === "overtone-offscreen-start") {
     startCapture(message.streamId)
       .then(() => sendResponse({ ok: true }))
       .catch(error => sendResponse({ ok: false, error: error.message }));
     return true;
   }
-  if (message?.type === "overtone-stop-capture") {
+  if (message?.type === "overtone-offscreen-stop") {
     stopCapture().then(() => sendResponse({ ok: true }));
     return true;
   }
