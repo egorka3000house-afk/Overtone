@@ -19,6 +19,8 @@ import java.io.IOException;
 import java.net.URI;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Consumer;
 
 /** Direct YouTube audio playback inside the game. The browser companion only supplies cookies. */
 public final class YouTubeMusicPlayback {
@@ -30,6 +32,7 @@ public final class YouTubeMusicPlayback {
     private static volatile Thread frameWorker;
     private static volatile boolean running;
     private static volatile Runnable finished;
+    private static volatile Consumer<String> errorSink;
 
     static {
         MANAGER.getConfiguration().setOutputFormat(StandardAudioDataFormats.DISCORD_PCM_S16_LE);
@@ -91,12 +94,16 @@ public final class YouTubeMusicPlayback {
                     return;
                 }
             }
+        } catch (TimeoutException ignored) {
+            // No frame arrived during this poll; keep waiting for the stream.
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
         } catch (Throwable error) {
             MusicPlayerMod.LOGGER.warn("YouTube Music stream playback failed", error);
             running = false;
             YouTubeMusicAudio.stop();
+            Consumer<String> sink = errorSink;
+            if (sink != null) sink.accept(error.getMessage() == null ? "YouTube audio stream failed." : error.getMessage());
         }
     }
 
@@ -139,5 +146,9 @@ public final class YouTubeMusicPlayback {
 
     public static void onFinished(Runnable callback) {
         finished = callback;
+    }
+
+    public static void onError(Consumer<String> callback) {
+        errorSink = callback;
     }
 }
