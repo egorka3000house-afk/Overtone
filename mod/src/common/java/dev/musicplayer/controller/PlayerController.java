@@ -21,6 +21,8 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -85,6 +87,9 @@ public final class PlayerController {
     /** Уже сыгранные треки, новые сверху: к ним можно вернуться из любого режима, в том числе в волне. */
     private final ArrayDeque<Track> listened = new ArrayDeque<>();
     private static final int LISTENED_MAX = 200;
+    private final Map<String, SessionState.PlayStatData> playStats = new HashMap<>();
+    private long statsTickNs = System.nanoTime();
+    private long statsSaveMs;
     private final Random rnd = new Random();
     /** Заранее выбранные следующие треки в режиме «случайно»: нужны, чтобы знать, что скачивать наперёд. */
     private final ArrayDeque<Integer> shufflePlan = new ArrayDeque<>();
@@ -125,6 +130,12 @@ public final class PlayerController {
         platform = lastPlatform != null && providers.containsKey(lastPlatform) ? lastPlatform : null;
         try { repeat = Repeat.valueOf(st.repeat); } catch (Exception e) { repeat = Repeat.OFF; }
         userQueue.addAll(known(st.queueTracks()));
+        List<Track> savedHistory = known(st.historyTracks());
+        for (int i = 0; i < Math.min(savedHistory.size(), LISTENED_MAX); i++) listened.addLast(savedHistory.get(i));
+        if (st.playStats != null) for (SessionState.PlayStatData d : st.playStats) {
+            if (d != null && d.track != null && d.track.id != null && isKnown(d.track.toTrack()))
+                playStats.put(statKey(d.track.toTrack()), d);
+        }
         List<Track> saved = known(st.resultTracks());
         Track last = st.currentTrack();
         if (last != null && !isKnown(last)) last = null;
@@ -151,12 +162,26 @@ public final class PlayerController {
         st.setTrack(current);
         st.setResults(results);
         st.setQueue(new ArrayList<>(userQueue));
+        st.setHistory(historySnapshot());
+        st.setPlayStats(new ArrayList<>(playStats.values()));
     }
 
     private void persist() { syncSession(); SessionState.markDirty(); }
 
     public void tickPersist() {
         applyVolume(false);
+        long nowNs = System.nanoTime();
+        long elapsed = Math.max(0, Math.min(2000, (nowNs - statsTickNs) / 1_000_000));
+        statsTickNs = nowNs;
+        Track playing = current;
+        if (playing != null && !idle && !ShareClient.I.localPaused() && elapsed > 0) {
+            SessionState.PlayStatData stat = playStats.get(statKey(playing));
+            if (stat != null) {
+                stat.listenedMs += elapsed;
+                long now = System.currentTimeMillis();
+                if (now - statsSaveMs >= 15000) { statsSaveMs = now; persist(); }
+            }
+        }
         if (showingLibrary && platform == Platform.LOCAL && local.libraryVersion() != libraryVersion) {
             libraryVersion = local.libraryVersion();
             local.likedTracks().thenAccept(this::setResults);
@@ -430,6 +455,36 @@ public final class PlayerController {
         playTrack(list.get(i));
     }
 
+    private static String statKey(Track t) {
+        return (t.provider() == null ? "yandex" : t.provider()) + ":" + t.id();
+    }
+
+    private void recordPlay(Track t) {
+        if (t == null || t.id() == null) return;
+        String key = statKey(t);
+        SessionState.PlayStatData stat = playStats.computeIfAbsent(key, k -> {
+            SessionState.PlayStatData d = new SessionState.PlayStatData();
+            d.track = SessionState.TrackData.of(t);
+            return d;
+        });
+        stat.track = SessionState.TrackData.of(t);
+        stat.plays++;
+        stat.lastPlayedAt = System.currentTimeMillis();
+    }
+
+    public List<Track> statsSnapshot() {
+        return playStats.values().stream()
+                .sorted(Comparator.comparingLong((SessionState.PlayStatData d) -> d.plays).reversed()
+                        .thenComparing(Comparator.comparingLong((SessionState.PlayStatData d) -> d.listenedMs).reversed()))
+                .map(d -> d.track.toTrack()).toList();
+    }
+
+    public SessionState.PlayStatData statFor(Track t) {
+        return t == null ? null : playStats.get(statKey(t));
+    }
+
+    public void clearStats() { playStats.clear(); persist(); }
+
     private void remember(Track prev, Track next) {
         if (prev == null || prev.id() == null || (next != null && prev.id().equals(next.id()))) return;
         synchronized (listened) {
@@ -445,6 +500,7 @@ public final class PlayerController {
 
     public void clearHistory() {
         synchronized (listened) { listened.clear(); }
+        persist();
     }
 
     /** Клик по треку в истории. В волне текущий трек встаёт первым в очередь, так что «дальше» вернёт к нему. */
@@ -461,6 +517,7 @@ public final class PlayerController {
         remember(current, t);
         current = t;
         idle = false;
+        recordPlay(t);
         persist();
         lyrics = List.of();
         lyricsLoading = true;
