@@ -73,9 +73,10 @@ public final class YouTubeMusicAudio {
     }
 
     private static void pump() {
+        SourceDataLine output = null;
         try {
             DataLine.Info info = new DataLine.Info(SourceDataLine.class, FORMAT);
-            SourceDataLine output = (SourceDataLine) AudioSystem.getLine(info);
+            output = (SourceDataLine) AudioSystem.getLine(info);
             output.open(FORMAT, 48_000);
             line = output;
             output.start();
@@ -106,8 +107,7 @@ public final class YouTubeMusicAudio {
         } catch (Throwable error) {
             dev.musicplayer.MusicPlayerMod.LOGGER.warn("YouTube Music in-game audio output failed", error);
         } finally {
-            SourceDataLine output = line;
-            line = null;
+            if (line == output) line = null;
             if (output != null) {
                 try { output.stop(); output.flush(); output.close(); } catch (Exception ignored) {}
             }
