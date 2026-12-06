@@ -12,6 +12,7 @@ import java.security.SecureRandom;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import dev.musicplayer.audio.YouTubeMusicAudio;
 
 /**
  * Loopback-only pairing bridge for the optional Chrome companion extension.
@@ -48,6 +49,7 @@ public final class YouTubeMusicBridge {
         s.createContext("/disconnect", YouTubeMusicBridge::disconnect);
         s.createContext("/next", YouTubeMusicBridge::next);
         s.createContext("/state", YouTubeMusicBridge::state);
+        s.createContext("/audio", YouTubeMusicBridge::audio);
         ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "overtone-youm-bridge");
             t.setDaemon(true);
@@ -137,6 +139,18 @@ public final class YouTubeMusicBridge {
     }
 
     static long browserStateAt() { return browserStateAt; }
+
+    private static void audio(HttpExchange x) throws IOException {
+        if (!cors(x)) { reply(x, 403, "{}"); return; }
+        if (!"POST".equalsIgnoreCase(x.getRequestMethod())) { reply(x, 405, "{}"); return; }
+        byte[] pcm = x.getRequestBody().readNBytes(65537);
+        if (pcm.length == 0 || pcm.length > 65536 || (pcm.length & 3) != 0) {
+            reply(x, 400, "{\"error\":\"invalid_pcm_chunk\"}");
+            return;
+        }
+        YouTubeMusicAudio.offer(pcm);
+        reply(x, 204, "");
+    }
 
     private static void state(HttpExchange x) throws IOException {
         if (!cors(x)) { reply(x, 403, "{}"); return; }
