@@ -35,7 +35,8 @@ async function readYouTubeAuthCookies() {
   for (const cookie of groups.flat()) {
     if (!AUTH_COOKIE_NAMES.has(cookie.name)) continue;
     if (cookie.expirationDate && cookie.expirationDate * 1000 <= Date.now()) continue;
-    const domain = String(cookie.domain || "").replace(/^\\./, "");
+    const rawDomain = String(cookie.domain || "");
+    const domain = rawDomain.startsWith(".") ? rawDomain.slice(1) : rawDomain;
     if (domain !== "youtube.com" && domain !== "music.youtube.com" && !domain.endsWith(".youtube.com")) continue;
     const score = domain === "music.youtube.com" ? 3 : domain === "youtube.com" ? 2 : 1;
     const previous = selected.get(cookie.name);
