@@ -666,7 +666,7 @@ public class PlayerScreen extends ModScreen {
         if (src.get(0).timeMs() == LyricLine.UNSYNCED) return -1;
         int lyricsBottom = lyBottom - ("lrc.red".equals(dev.musicplayer.lyrics.LyricsService.source(ctl.current)) ? font.lineHeight + 4 : 0);
         if (mx < rx - 4 || mx >= rx + rw + 4 || my < lyTop || my >= lyricsBottom) return -1;
-        int lh = font.lineHeight + 2, origin = lyTop + (lyBottom - lyTop) / 2;
+        int lh = font.lineHeight + 2, origin = lyTop + (lyricsBottom - lyTop) / 2;
         for (int i = 0; i < wrapped.size(); i++) {
             int y = origin + tops[i] - (int) scrollPx;
             int h = wrapped.get(i).size() * lh;
@@ -1039,7 +1039,10 @@ public class PlayerScreen extends ModScreen {
         boolean synced = src.get(0).timeMs() != LyricLine.UNSYNCED;
         int cur = synced ? LrcParser.currentIndex(src, pos) : -1;
         int lh = font.lineHeight + 2;
-        int viewH = lyBottom - lyTop;
+        boolean lrcRed = "lrc.red".equals(dev.musicplayer.lyrics.LyricsService.source(ctl.current));
+        int lyricsBottom = lyBottom - (lrcRed ? font.lineHeight + 4 : 0);
+        int viewH = lyricsBottom - lyTop;
+        if (lrcRed) g.text(font, "Lyrics from lrc.red · https://lrc.red", rx + 4, lyricsBottom + 2, PlayerTheme.TEXT_DIM);
 
         double target = synced ? (cur >= 0 ? tops[cur] + wrapped.get(cur).size() * lh / 2.0 : 0) : manualPx;
         scrollPx += (target - scrollPx) * (1.0 - Math.exp(-dt * 10.0));
@@ -1049,7 +1052,7 @@ public class PlayerScreen extends ModScreen {
         for (int i = 0; i < wrapped.size(); i++) {
             int y = origin + tops[i] - (int) scrollPx;
             int h = wrapped.get(i).size() * lh;
-            if (y < lyTop || y + h > lyBottom) continue;
+            if (y < lyTop || y + h > lyricsBottom) continue;
             int color;
             if (!synced) color = PlayerTheme.TEXT_MID;
             else if (i == cur) color = th.accent;
