@@ -176,6 +176,7 @@ public final class PlayerController {
     public void tickPersist() {
         if (youtubeMusicPairingCode != null && youtubeMusic.isLoggedIn()) {
             youtubeMusicPairingCode = null;
+            youtubeMusic.setVolume(curve(volume) * GameVolume.factor());
             status = "";
         }
         if (current != null && !idle && engine() == youtubeMusic) youtubeMusic.positionMs();
