@@ -13,10 +13,10 @@
 </head>
 <body>
   <h1>Overtone + YouTube Music</h1>
-  <p>Сначала в Overtone выбери YouTube Music и нажми «Открыть YouTube Music». Затем нажми «Войти через Google». После входа снова открой расширение и нажми кнопку ещё раз — Overtone получит сессию YouTube из этого профиля Chrome.</p>
-  <button id="connect">Войти через Google / Подключить</button>
+  <p>Войди в аккаунт прямо на music.youtube.com в этом профиле Chrome. Затем нажми «Подключить YouTube Music». Расширение проверит сессию на доменах YouTube и передаст её только локальному Overtone.</p>
+  <button id="connect">Подключить YouTube Music</button>
   <button id="capture" type="button">Передавать звук в Minecraft</button>
-  <p id="status" role="status" aria-live="polite">Google-токен хранится локально. Cookie YouTube передаются только в Overtone на этом компьютере (127.0.0.1).</p>
+  <p id="status" role="status" aria-live="polite">Google OAuth здесь не используется: подключается уже открытая сессия YouTube Music из этого профиля Chrome. Значения cookies не сохраняются на диск.</p>
   <script src="popup.js"></script>
 </body>
 </html>
