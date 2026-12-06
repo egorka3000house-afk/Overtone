@@ -274,7 +274,7 @@ public final class YouTubeMusicProvider implements MusicProvider {
         }
         try {
             String browserTrack = state.has("videoId") ? state.get("videoId").getAsString() : "";
-            if (playingId != null && !browserTrack.isBlank() && !playingId.equals(browserTrack)) return false;
+            if (playingId != null && !playingId.equals(browserTrack)) return false;
             progressMs = Math.max(0L, Math.round(state.get("currentTime").getAsDouble() * 1000.0));
             if (state.has("duration") && state.get("duration").getAsDouble() > 0)
                 durationMs = Math.round(state.get("duration").getAsDouble() * 1000.0);
