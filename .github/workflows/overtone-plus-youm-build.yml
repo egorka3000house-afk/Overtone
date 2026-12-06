@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/youtube-music-overtone-plus-youm
+      - feature/youtube-music-native-audio
     paths:
       - "mod/**"
       - "browser-extension/**"
