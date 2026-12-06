@@ -302,11 +302,12 @@ public final class PlayerController {
         spotify.login(clientId).whenComplete((v, e) -> status = e == null ? "" : T.get("status.login_failed", msg(e)));
     }
 
-    /** Starts a short-lived local pairing session for the Chrome companion. */
+    /** Starts the local bridge used by Google OAuth and the Chrome session hand-off. */
     public void loginYouTubeMusic() {
         try {
-            youtubeMusicPairingCode = YouTubeMusicBridge.beginPairing();
-            status = "Open the Overtone + YouTube Music extension in Chrome and enter the code.";
+            youtubeMusicPairingCode = null;
+            YouTubeMusicBridge.beginGoogleLogin();
+            status = "Open the Overtone + YouTube Music extension in Chrome and choose \"Войти через Google\".";
             dev.musicplayer.util.Browser.openChrome("https://music.youtube.com");
         } catch (Exception e) {
             youtubeMusicPairingCode = null;
