@@ -38,3 +38,23 @@ button.addEventListener("click", async () => {
     button.disabled = false;
   }
 });
+
+
+document.getElementById("capture").addEventListener("click", async () => {
+  const captureButton = document.getElementById("capture");
+  captureButton.disabled = true;
+  status.textContent = "Starting tab capture…";
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    if (!tab?.id || !tab.url?.startsWith("https://music.youtube.com/")) {
+      throw new Error("Switch to your signed-in YouTube Music tab, then click this button again.");
+    }
+    const result = await chrome.runtime.sendMessage({ type: "overtone-start-capture", tabId: tab.id });
+    if (!result?.ok) throw new Error(result?.error || "Could not start audio capture.");
+    status.textContent = "Audio is now routed into Minecraft. Keep this YouTube Music tab open.";
+  } catch (error) {
+    status.textContent = error.message || "Could not start capture.";
+  } finally {
+    captureButton.disabled = false;
+  }
+});
