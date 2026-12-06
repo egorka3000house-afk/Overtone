@@ -16,6 +16,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 /** Loopback-only bridge. YouTube cookies remain in memory and are sent only from Chrome to localhost. */
 public final class YouTubeMusicBridge {
     public static final int PORT = 43822;
+    private static final String EXTENSION_ORIGIN = "chrome-extension://cmdeoenhimgnmekdnafkbbpfakgcbkke";
     private static final SecureRandom RANDOM = new SecureRandom();
     private static volatile HttpServer server;
     private static volatile ExecutorService executor;
@@ -228,7 +229,7 @@ public final class YouTubeMusicBridge {
 
     private static boolean cors(HttpExchange x) {
         String origin = x.getRequestHeaders().getFirst("Origin");
-        if (origin == null || !origin.startsWith("chrome-extension://")) return false;
+        if (!EXTENSION_ORIGIN.equals(origin)) return false;
         allowOrigin(x, origin);
         return true;
     }
