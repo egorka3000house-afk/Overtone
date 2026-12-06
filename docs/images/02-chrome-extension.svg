@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="470" viewBox="0 0 1000 470">
+<rect width="1000" height="470" rx="28" fill="#182235"/>
+<text x="48" y="62" fill="#fff" font-family="Arial,sans-serif" font-size="30" font-weight="700">Установка расширения Chrome</text>
+<rect x="48" y="100" width="904" height="315" rx="16" fill="#f5f7fb"/>
+<rect x="48" y="100" width="904" height="48" rx="16" fill="#dce3ee"/><circle cx="78" cy="124" r="7" fill="#e36b6b"/><circle cx="102" cy="124" r="7" fill="#e8bd54"/><circle cx="126" cy="124" r="7" fill="#69b982"/>
+<rect x="170" y="110" width="620" height="28" rx="8" fill="#fff"/><text x="190" y="130" fill="#34445f" font-family="Arial,sans-serif" font-size="15">chrome://extensions</text>
+<rect x="80" y="174" width="840" height="205" rx="12" fill="#fff" stroke="#d4dce8"/>
+<text x="110" y="215" fill="#25334b" font-family="Arial,sans-serif" font-size="24" font-weight="700">Расширения</text>
+<rect x="690" y="188" width="195" height="42" rx="8" fill="#2878d0"/><text x="787" y="215" fill="#fff" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" font-weight="700">Режим разработчика</text>
+<rect x="110" y="250" width="240" height="82" rx="10" fill="#edf3fb" stroke="#8ba9d2"/><text x="230" y="280" fill="#24354f" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="700">Загрузить</text><text x="230" y="305" fill="#24354f" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="700">распакованное</text>
+<path d="M370 290h75m-15-12 15 12-15 12" fill="none" stroke="#2878d0" stroke-width="4" stroke-linecap="round"/>
+<rect x="465" y="250" width="400" height="82" rx="10" fill="#edf3fb" stroke="#8ba9d2"/><text x="665" y="280" fill="#24354f" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="700">Выбери распакованную папку</text><text x="665" y="305" fill="#24354f" text-anchor="middle" font-family="Arial,sans-serif" font-size="15">browser-extension/chrome</text>
+</svg>
